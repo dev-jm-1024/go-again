@@ -1,0 +1,1778 @@
+/* 넓은 화면 / 좁은 화면 전용 */
+.narrow-only {
+  display: none;
+}
+
+/* 위쪽 막대 */
+.topbar {
+  border-bottom: 1px solid var(--grey-100);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  max-width: 1080px;
+  height: 60px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.brand {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* 메인 오른쪽 위 "지역". 글자 끝이 본문 오른쪽 선에 맞게 안쪽 여백만큼 밖으로 뺀다 */
+.region-button {
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  margin-right: -10px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.region-button:hover,
+.region-button:active {
+  background: var(--grey-100);
+}
+
+.region-title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.region-desc {
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--grey-600);
+}
+
+.region-ok {
+  min-height: 52px;
+  background: var(--blue);
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.region-ok:active {
+  background: var(--blue-strong);
+}
+
+/* 본문 */
+.main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 64px 32px 96px;
+}
+
+/* 제목 + 오른쪽 이모지 */
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-art {
+  position: relative;
+  flex: none;
+  width: 120px;
+  height: 108px;
+}
+
+.hero-art img {
+  position: absolute;
+  display: block;
+}
+
+.hero-art-main {
+  top: 0;
+  left: 0;
+  width: 96px;
+  height: 96px;
+}
+
+.hero-art-sub {
+  right: 0;
+  bottom: 0;
+  width: 52px;
+  height: 52px;
+}
+
+.footer {
+  width: 100%;
+  max-width: 1080px;
+  margin: auto auto 0;
+  padding: 0 32px 40px;
+  font-size: 13px;
+  color: var(--grey-500);
+}
+
+.footer a {
+  color: inherit;
+}
+
+.title {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin-top: 16px;
+  font-size: 18px;
+  color: var(--grey-700);
+}
+
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 40px;
+  margin-top: 48px;
+}
+
+.list-area {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 누구와 갈지: 세그먼트 */
+.segment {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  max-width: 420px;
+  padding: 4px;
+  background: var(--grey-100);
+  border-radius: 14px;
+}
+
+.segment-button {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-600);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-state);
+}
+
+.segment-button[aria-pressed='true'] {
+  color: var(--grey-900);
+}
+
+/* 선택 표시: 버튼 사이를 옆으로 이동한다 */
+.segment-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 12px) / 2);
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  transition: transform var(--dur-base) var(--ease-state);
+}
+
+.segment[data-active='friends'] .segment-thumb {
+  transform: translateX(calc(100% + 4px));
+}
+
+/*
+ * 종류: 글자만 균등하게 놓고, 고른 칸만 바탕색이 바뀐다. 움직임은 넣지 않는다.
+ * 바탕은 위 탭의 회색 막대와 같은 색. "추천"만 토스 파란색으로 눈에 띄게 한다.
+ */
+.chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 420px;
+  margin: 20px 0 12px;
+}
+
+.chip {
+  position: relative;
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--grey-600);
+  cursor: pointer;
+}
+
+/* 보이는 높이는 40px, 누르는 영역은 44px */
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--grey-100);
+  font-weight: 600;
+  color: var(--grey-900);
+}
+
+/* 추천: 거르기가 아니라 추천 시트를 여는 버튼. 파란 글자로 눈에 띄게, 누르는 순간만 연한 파랑 */
+.chip[data-kind='추천'] {
+  font-weight: 600;
+  color: var(--blue);
+}
+
+.chip[data-kind='추천']:active {
+  background: var(--blue-soft);
+}
+
+/* "모두 N곳" + 뽑기 버튼 */
+.results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 16px 8px;
+}
+
+.count {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-600);
+}
+
+/* 목록: 탭·필터를 바꿀 때 이 덩어리만 전환한다 */
+.results {
+  view-transition-name: results;
+}
+
+/* 휴대폰: 맨 끝까지 내렸을 때 "맨 위로" 버튼(오른쪽 아래 44px)이 마지막 줄을 가리지 않게 목록 아래를 비운다 */
+@media (max-width: 899px) {
+  .results {
+    padding-bottom: 72px;
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 다른 역 가게 묶음의 제목. 예: "태평역 근처 2곳" */
+.list-group {
+  margin: 28px 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--grey-700);
+}
+
+.list-group-count {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--grey-500);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 16px;
+  background: none;
+  border: 0;
+  border-radius: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-state);
+}
+
+.row:hover {
+  background: var(--grey-50);
+}
+
+.row[aria-pressed='true'] {
+  background: var(--grey-100);
+}
+
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.row-name {
+  /* 긴 상호명은 두 줄까지 보이고 넘치면 말줄임표로 자른다 */
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--grey-900);
+}
+
+.row-sub {
+  font-size: 14px;
+  color: var(--grey-500);
+}
+
+.row-status {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--grey-500);
+  white-space: nowrap;
+}
+
+.row-status:is([data-state='open'], [data-state='soon']) {
+  color: var(--blue);
+}
+
+/* 상세의 영업 상태 한 줄 */
+.status {
+  font-size: 15px;
+  color: var(--grey-600);
+}
+
+.status strong {
+  font-weight: 700;
+  color: var(--grey-700);
+}
+
+.status:is([data-state='open'], [data-state='soon']) strong {
+  color: var(--blue);
+}
+
+.empty {
+  padding: 24px 16px;
+  color: var(--grey-600);
+}
+
+/* 종류 타일 */
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.tile[data-kind='식당'] {
+  background: var(--tile-meal-bg);
+  color: var(--tile-meal-fg);
+}
+
+.tile[data-kind='카페'] {
+  background: var(--tile-cafe-bg);
+  color: var(--tile-cafe-fg);
+}
+
+.tile-m {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+
+.tile-l {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  font-size: 22px;
+}
+
+.tile-icon {
+  display: block;
+  width: 60%;
+  height: 60%;
+}
+
+/* 넓은 화면: 오른쪽 상세 카드 */
+.detail {
+  view-transition-name: detail;
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex: 0 0 380px;
+  flex-direction: column;
+  gap: 20px;
+  padding: 32px;
+  background: var(--grey-50);
+  border-radius: 24px;
+}
+
+.detail-kind {
+  font-size: 14px;
+  color: var(--grey-500);
+}
+
+.detail-name {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.detail-memo {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--grey-800);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--grey-200);
+  font-size: 15px;
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.facts dt {
+  flex-shrink: 0;
+  color: var(--grey-500);
+}
+
+.facts dd {
+  text-align: right;
+}
+
+.facts-line {
+  display: block;
+}
+
+.facts-line + .facts-line {
+  margin-top: 2px;
+}
+
+.facts a {
+  color: inherit;
+}
+
+.facts-note {
+  font-size: 13px;
+  color: var(--grey-500);
+}
+
+/* 지도 버튼 묶음: 길찾기(보조) + 네이버 지도에서 보기(주) */
+.map-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.route-button {
+  display: block;
+  flex: 0 0 auto;
+  padding: 16px 20px;
+  background: var(--grey-100);
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: var(--grey-800);
+  transition: background-color var(--dur-fast) var(--ease-state);
+}
+
+.route-button:hover,
+.route-button:active {
+  background: var(--grey-200);
+}
+
+.map-button {
+  display: block;
+  flex: 1;
+  padding: 16px 0;
+  background: var(--blue);
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: #fff;
+  transition: background-color var(--dur-fast) var(--ease-state);
+}
+
+.map-button:hover {
+  background: var(--blue-strong);
+}
+
+/* 좁은 화면: 상세 카드 대신 그 자리에서 펼친다 */
+@media (max-width: 899px) {
+  .wide-only {
+    display: none;
+  }
+
+  .narrow-only {
+    display: inline;
+  }
+
+  .topbar {
+    border-bottom: 0;
+  }
+
+  .topbar-inner {
+    height: 56px;
+    padding: 0 24px;
+  }
+
+  .brand {
+    font-size: 18px;
+  }
+
+  .main {
+    padding: 20px 24px 48px;
+  }
+
+  .title {
+    font-size: 26px;
+    line-height: 1.4;
+  }
+
+  .hero {
+    gap: 12px;
+  }
+
+  .hero-art {
+    width: 72px;
+    height: 66px;
+  }
+
+  .hero-art-main {
+    width: 58px;
+    height: 58px;
+  }
+
+  .hero-art-sub {
+    width: 32px;
+    height: 32px;
+  }
+
+  .footer {
+    padding: 0 24px 32px;
+  }
+
+  .lead {
+    margin-top: 10px;
+    font-size: 15px;
+    color: var(--grey-600);
+  }
+
+  .layout {
+    display: block;
+    margin-top: 28px;
+  }
+
+  .segment {
+    max-width: none;
+  }
+
+  .segment-button {
+    padding: 9px 0;
+  }
+
+  .chips {
+    max-width: none;
+    margin: 16px 0 8px;
+  }
+
+  .results-head {
+    margin: 20px 0 4px;
+  }
+
+  .count {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .row {
+    gap: 14px;
+    padding: 14px 0;
+    border-radius: 0;
+  }
+
+  .row:hover {
+    background: none;
+  }
+
+  .row:active {
+    background: var(--grey-50);
+  }
+
+  .tile-m {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 17px;
+  }
+
+  .row-text {
+    gap: 3px;
+  }
+
+  .row-name {
+    font-size: 16px;
+  }
+
+  .row-sub {
+    font-size: 13px;
+  }
+
+  .empty {
+    padding: 20px 0;
+  }
+
+}
+
+/* 아래에서 올라오는 상세 시트 (좁은 화면) */
+:root {
+  --sheet-in: 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  --sheet-out: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* 닫기 버튼 등으로 닫을 때: 천천히 출발해 내려가며 옅어진다 */
+  --sheet-close: 420ms cubic-bezier(0.4, 0, 0.2, 1);
+  --sheet-close-fade: 420ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+html:has(.sheet[open]) {
+  overflow: hidden;
+}
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  margin: 0;
+  padding: 0;
+  /* 스크롤은 안쪽 .sheet-body가 맡는다. 가장자리 흐림(mask)이 흰 바탕까지 지우지 않게 하려고 나눴다. */
+  overflow: hidden;
+  background: #fff;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  color: inherit;
+  transform: translateY(100%);
+  transition:
+    transform var(--sheet-out),
+    overlay var(--sheet-out) allow-discrete,
+    display var(--sheet-out) allow-discrete;
+}
+
+.sheet[open] {
+  transform: translateY(0);
+  transition:
+    transform var(--sheet-in),
+    overlay var(--sheet-in) allow-discrete,
+    display var(--sheet-in) allow-discrete;
+}
+
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background-color var(--sheet-out),
+    overlay var(--sheet-out) allow-discrete,
+    display var(--sheet-out) allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  transition:
+    background-color var(--sheet-in),
+    overlay var(--sheet-in) allow-discrete,
+    display var(--sheet-in) allow-discrete;
+}
+
+@starting-style {
+  .sheet[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+/* 넓은 화면(추천 채팅의 "자세히 보기"): 화면 끝까지 늘이지 않고 가운데에 둔다 */
+@media (min-width: 900px) {
+  .sheet:not(.choice-sheet) {
+    max-width: 520px;
+    margin-inline: auto;
+  }
+}
+
+/* 닫는 중: 열린 채로 아래로 내려간 뒤 스크립트가 실제로 닫는다(PlaceSheet.tsx) */
+.sheet[open][data-closing] {
+  transform: translateY(100%);
+  opacity: 0;
+  transition:
+    transform var(--sheet-close),
+    opacity var(--sheet-close-fade);
+}
+
+.sheet[open][data-closing]::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition: background-color var(--sheet-close);
+}
+
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 24px calc(24px + env(safe-area-inset-bottom));
+}
+
+.sheet-handle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  background: var(--grey-200);
+  border-radius: 2px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.sheet-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -6px -10px 0 0;
+}
+
+.sheet-nav {
+  display: flex;
+  align-items: center;
+}
+
+.sheet-nav-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.sheet-nav-button:hover,
+.sheet-nav-button:active {
+  background: var(--grey-100);
+}
+
+.sheet-count {
+  min-width: 44px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--grey-500);
+}
+
+/* 이전·다음으로 넘긴 내용: 넘긴 방향에서 살짝 밀려 들어온다 */
+.sheet-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  /* 세로 스크롤은 브라우저가, 좌우 밀기는 스크립트가 맡는다 */
+  touch-action: pan-y;
+}
+
+/* 처음 한 번: 내용이 옆으로 살짝 밀렸다 돌아와 좌우로 넘길 수 있음을 보여 준다 */
+.sheet-content[data-hint] {
+  animation: swipe-peek 1200ms var(--ease-move) 450ms both;
+}
+
+@keyframes swipe-peek {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateX(-36px);
+  }
+  60% {
+    transform: none;
+  }
+  80% {
+    transform: translateX(-14px);
+  }
+}
+
+/* 아래쪽 "네이버 지도에서 보기"·"길찾기" 버튼을 가리지 않게 시트 위쪽(제목 근처)에 띄운다. 누르기는 막지 않는다. */
+.swipe-hint {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--grey-800);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fff;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: swipe-hint 2800ms var(--ease-state) both;
+}
+
+@keyframes swipe-hint {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  20%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-content[data-hint] {
+    animation: none;
+  }
+
+  .swipe-hint {
+    animation-name: swipe-hint-fade;
+  }
+
+  @keyframes swipe-hint-fade {
+    0%,
+    10%,
+    100% {
+      opacity: 0;
+    }
+    20%,
+    85% {
+      opacity: 1;
+    }
+  }
+}
+
+.sheet-content[data-dir='next'] {
+  animation: sheet-content-next var(--dur-base) var(--ease-move);
+}
+
+.sheet-content[data-dir='prev'] {
+  animation: sheet-content-prev var(--dur-base) var(--ease-move);
+}
+
+@keyframes sheet-content-next {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes sheet-content-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-content[data-dir] {
+    animation-name: sheet-content-fade;
+  }
+
+  @keyframes sheet-content-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+.sheet-close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-600);
+  cursor: pointer;
+}
+
+.sheet-close:hover {
+  background: var(--grey-100);
+}
+
+.sheet .route-button,
+.sheet .map-button {
+  padding-block: 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+/* 움직임 줄이기: 올라오지 않고 흐려졌다 나타난다 */
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet[open] {
+    transform: none;
+    opacity: 0;
+    transition:
+      opacity var(--sheet-out),
+      overlay var(--sheet-out) allow-discrete,
+      display var(--sheet-out) allow-discrete;
+  }
+
+  .sheet[open] {
+    opacity: 1;
+  }
+
+  .sheet[open][data-closing] {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--sheet-close);
+  }
+
+  @starting-style {
+    .sheet[open] {
+      transform: none;
+      opacity: 0;
+    }
+  }
+}
+
+/* 탭·필터·상세 카드 전환 (View Transitions) */
+/* 페이지 전체는 그대로 두고, 이름 붙인 덩어리(results, detail)만 움직인다 */
+/*
+ * 페이지 나머지(탭, 종류 고르기 등)는 전환하지 않는다.
+ * 옛 화면 사진을 숨기지 않으면 새 화면과 겹쳐 그려져(plus-lighter),
+ * 미끄러지는 선택 바탕이 옛 자리와 새 자리에 동시에 보여 물방울처럼 번져 보인다.
+ */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(results),
+::view-transition-group(detail) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-state);
+}
+
+/* 높이가 달라도 늘어나 보이지 않게 */
+::view-transition-old(results),
+::view-transition-new(results),
+::view-transition-old(detail),
+::view-transition-new(detail) {
+  height: auto;
+}
+
+/* 기본: 흐려졌다 바뀌기 (필터, 상세 카드) */
+::view-transition-old(results),
+::view-transition-old(detail) {
+  animation: vt-fade-out var(--dur-fast) var(--ease-state) both;
+}
+
+::view-transition-new(results),
+::view-transition-new(detail) {
+  animation: vt-fade-in var(--dur-base) var(--ease-move) both;
+}
+
+/* 탭: 고른 방향으로 민다 */
+:root[data-vt-dir='forward']::view-transition-old(results) {
+  animation: vt-out-left var(--dur-fast) var(--ease-state) both;
+}
+
+:root[data-vt-dir='forward']::view-transition-new(results) {
+  animation: vt-in-right var(--dur-base) var(--ease-move) both;
+}
+
+:root[data-vt-dir='back']::view-transition-old(results) {
+  animation: vt-out-right var(--dur-fast) var(--ease-state) both;
+}
+
+:root[data-vt-dir='back']::view-transition-new(results) {
+  animation: vt-in-left var(--dur-base) var(--ease-move) both;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+@keyframes vt-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@keyframes vt-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@keyframes vt-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+/* 움직임 줄이기: 이동하는 전환을 끈다 (View Transitions는 JS에서 건너뛴다) */
+@media (prefers-reduced-motion: reduce) {
+  .segment-thumb {
+    transition: none;
+  }
+}
+
+/*
+ * 스크롤 가장자리 흐림: 아래(또는 위)에 내용이 더 있을 때만 끝이 흐려진다.
+ * 페이지 전체 스크롤에는 넣지 않는다. 화면에 고정한 흐림은 iOS Safari의 하단 바 위에 떠 보이고,
+ * 브라우저가 이미 화면 끝 처리를 하기 때문이다. 안쪽 스크롤 상자에만 쓴다.
+ * - 고정된 막대를 덮는 대신 스크롤 위치에 맞춰 흐림의 크기·투명도가 바뀐다.
+ *   끝까지 내리면 사라지고, 스크롤할 게 없으면 처음부터 보이지 않는다.
+ * - 스크롤 연동 애니메이션(animation-timeline)을 지원하는 브라우저에서만 켠다.
+ *   지원하지 않으면 흐림 없이 그대로 보인다.
+ */
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* 세로 스크롤 상자: 내용 자체의 위아래 끝을 투명하게 */
+@keyframes scroll-fade-y {
+  0% {
+    --fade-top: 0px;
+    --fade-bottom: 96px;
+  }
+  8% {
+    --fade-top: 40px;
+  }
+  85% {
+    --fade-bottom: 96px;
+  }
+  100% {
+    --fade-top: 40px;
+    --fade-bottom: 0px;
+  }
+}
+
+
+@keyframes sheet-blur {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .sheet-body {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--fade-top),
+      #000 calc(100% - var(--fade-bottom)),
+      rgb(0 0 0 / 0.35) calc(100% - var(--fade-bottom) * 0.4),
+      transparent 100%
+    );
+    animation: scroll-fade-y linear both;
+    animation-timeline: scroll(self);
+  }
+
+  /*
+   * 시트 아래 끝의 실제 블러. 화면이 아니라 시트 안에 붙어(sticky) 시트와 함께 움직인다.
+   * 끝까지 내리면 투명해져 마지막 버튼을 가리지 않는다. 스크롤할 게 없으면 보이지 않는다.
+   */
+  .sheet-body::after {
+    content: '';
+    position: sticky;
+    bottom: 0;
+    flex: none;
+    height: 72px;
+    /* 마지막 내용 위에 겹치도록 끌어올린다(높이 + flex gap) */
+    margin: calc(-72px - 20px) -24px 0;
+    backdrop-filter: blur(6px);
+    mask-image: linear-gradient(to bottom, transparent, #000 70%);
+    pointer-events: none;
+    opacity: 0;
+    animation: sheet-blur linear both;
+    animation-timeline: scroll(nearest);
+  }
+
+}
+
+/* 맨 위로 버튼: 스크롤을 내리면 오른쪽 아래에 나타난다 */
+.title:focus,
+.detail-name:focus {
+  outline: none;
+}
+
+.scroll-top {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: var(--grey-800);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.16);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition:
+    opacity var(--dur-base) var(--ease-state),
+    transform var(--dur-base) var(--ease-move),
+    visibility 0s linear var(--dur-base),
+    background-color var(--dur-fast) var(--ease-state);
+}
+
+.scroll-top[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity var(--dur-base) var(--ease-state),
+    transform var(--dur-base) var(--ease-move),
+    visibility 0s,
+    background-color var(--dur-fast) var(--ease-state);
+}
+
+.scroll-top:hover,
+.scroll-top:active {
+  background: var(--grey-900);
+}
+
+@media (max-width: 899px) {
+  .scroll-top {
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-top,
+  .scroll-top[data-visible='true'] {
+    transform: none;
+  }
+}
+
+/* 목록 줄의 "눌러서 상세 보기" 표시 */
+.row-chevron {
+  flex: none;
+  margin-left: -8px;
+  color: var(--grey-500);
+}
+
+/*
+ * 휴대폰: 목록 줄을 오른쪽으로 밀면 왼쪽에 길찾기 칸이 드러난다.
+ * 줄(.row)이 흰 바탕으로 칸을 덮고 있다가 밀린 만큼 비켜 준다.
+ */
+@media (max-width: 899px) {
+  .row-item {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .row {
+    position: relative;
+    background: #fff;
+    /* 세로 스크롤은 브라우저가, 좌우 밀기는 스크립트가 맡는다 */
+    touch-action: pan-y;
+    transition:
+      transform var(--dur-base) var(--ease-move),
+      background-color var(--dur-fast) var(--ease-state);
+  }
+
+  /* 바탕이 비면 뒤의 길찾기 칸이 비쳐 보이므로 항상 불투명하게 둔다 */
+  .row:hover {
+    background: #fff;
+  }
+
+  .row:active {
+    background: var(--grey-50);
+  }
+
+  .row:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .row-item[data-swiped] .row {
+    transform: translateX(88px);
+  }
+
+  .row-action {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 88px;
+    background: var(--blue);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    color: #fff;
+  }
+
+  .row-action:active {
+    background: var(--blue-strong);
+  }
+
+  .row[data-peek] {
+    animation: row-peek 1400ms var(--ease-move) 900ms both;
+  }
+}
+
+@keyframes row-peek {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateX(64px);
+  }
+  55% {
+    transform: none;
+  }
+  75% {
+    transform: translateX(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-peek] {
+    animation: none;
+  }
+}
+
+/* 페이지 상단 뒤로 가기(<) */
+.back-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  color: var(--grey-900);
+  cursor: pointer;
+}
+
+.back-button:hover,
+.back-button:active {
+  background: var(--grey-100);
+}
+
+/*
+ * 추천 채팅. 말풍선이 아래에서 차례로 올라온다(지연은 RecommendPage.tsx가 요소마다 준다).
+ */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 544px;
+}
+
+/* 대화 맨 위 가운데의 프로필(public/ai-profile.png, 디자인한 profile.png를 264px로 줄인 것. 원과 테두리는 이미지에 들어 있다) */
+.chat-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.chat-profile img {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 8px;
+}
+
+.chat-profile-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--grey-900);
+}
+
+.chat-profile-desc {
+  font-size: 14px;
+  color: var(--grey-600);
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-in {
+  animation: rec-rise 360ms var(--ease-move) both;
+}
+
+.bubble {
+  max-width: 80%;
+  padding: 12px 16px;
+  border-radius: 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* 상대(Selia) 말풍선 */
+.bubble-bot {
+  align-self: flex-start;
+  background: var(--grey-100);
+  color: var(--grey-900);
+  border-bottom-left-radius: 6px;
+}
+
+/* 내 답. 누르면 그 질문부터 다시 고른다 */
+.bubble-me {
+  align-self: flex-end;
+  background: var(--blue);
+  color: #fff;
+  border: 0;
+  border-bottom-right-radius: 6px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bubble-me:active {
+  background: var(--blue-strong);
+}
+
+/* 새 질문(또는 결과)은 앞 대화와 조금 떨어뜨린다 */
+.chat-turn,
+.chat-step {
+  margin-top: 12px;
+}
+
+.chat-step + .bubble {
+  margin-top: -4px;
+}
+
+.chat-step {
+  padding-left: 4px;
+  font-size: 13px;
+  color: var(--grey-500);
+}
+
+.chat-tail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* 아래로 스크롤했을 때 답 버튼이 Safari 하단 바에 가리지 않게 여유를 둔다 */
+  scroll-margin-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+/* 선택 카드 시트를 닫았을 때 다시 여는 버튼 */
+.chat-open {
+  align-self: flex-end;
+  min-height: 44px;
+  padding: 0 18px;
+  background: var(--blue);
+  border: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.chat-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-restart {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  font-size: 14px;
+  color: var(--grey-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* 결과 카드의 이유. 맞는 조건은 파란 체크, 맞지 않는 조건은 회색 점 */
+.rec-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--grey-500);
+}
+
+.rec-reasons li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rec-reasons li::before {
+  content: '·';
+  width: 14px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.rec-reasons li[data-ok] {
+  color: var(--grey-800);
+}
+
+.rec-reasons li[data-ok]::before {
+  content: '✓';
+  color: var(--blue);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * 선택 카드 시트(ChoiceSheet). 화면을 검게 덮고, 큰 카드 메뉴를 화면 가운데에 띄운다.
+ * 아래에서 끝까지 올라오지 않고 조금만 떠오르며 나타난다.
+ */
+.choice-sheet {
+  inset: 0;
+  height: 100%;
+  max-height: 100dvh;
+  background: transparent;
+  border-radius: 0;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    transform var(--sheet-out),
+    opacity var(--sheet-out),
+    overlay var(--sheet-out) allow-discrete,
+    display var(--sheet-out) allow-discrete;
+}
+
+.choice-sheet[open] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    transform var(--sheet-in),
+    opacity var(--sheet-in),
+    overlay var(--sheet-in) allow-discrete,
+    display var(--sheet-in) allow-discrete;
+}
+
+@starting-style {
+  .choice-sheet[open] {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.choice-sheet[open][data-closing] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    transform var(--sheet-out),
+    opacity var(--sheet-out);
+}
+
+.choice-sheet[open]::backdrop {
+  background: rgb(0 0 0 / 0.72);
+}
+
+.choice-body {
+  display: flex;
+  flex-direction: column;
+  /* 넘치면 위가 잘리지 않게 safe */
+  justify-content: safe center;
+  gap: 12px;
+  max-width: 480px;
+  height: 100%;
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.choice-step {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.6);
+}
+
+.choice-title {
+  margin-bottom: 8px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
+}
+
+.choice-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.choice-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 18px 22px;
+  background: #fff;
+  border: 0;
+  border-radius: 20px;
+  color: var(--grey-900);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-state);
+}
+
+/* 눌렀을 때 살짝 작아진다(누른 느낌) */
+.choice-card:active {
+  transform: scale(0.97);
+}
+
+/* 목록에서 보고 있던 종류 */
+.choice-card[data-current] {
+  box-shadow: inset 0 0 0 3px var(--blue);
+}
+
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.choice-label {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.choice-desc {
+  font-size: 14px;
+  color: var(--grey-600);
+}
+
+.choice-close {
+  align-self: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 16px;
+  background: none;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.8);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice-card {
+    transition: none;
+  }
+
+  .choice-sheet,
+  .choice-sheet[open],
+  .choice-sheet[open][data-closing] {
+    transform: none;
+  }
+}
+
+
+.rec-card {
+  display: flex;
+  gap: 16px;
+  padding: 20px;
+  background: var(--grey-50);
+  border-radius: 20px;
+}
+
+.rec-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rec-name {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--grey-900);
+}
+
+.rec-sub {
+  font-size: 14px;
+  color: var(--grey-600);
+}
+
+.rec-memo {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--grey-800);
+}
+
+.rec-note {
+  margin-top: -8px;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--grey-500);
+}
+
+.rec-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+}
+
+.rec-actions[data-single] {
+  grid-template-columns: 1fr;
+}
+
+.rec-again,
+.rec-detail {
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rec-again {
+  background: var(--grey-100);
+  color: var(--grey-800);
+}
+
+.rec-detail {
+  background: var(--blue);
+  color: #fff;
+}
+
+.rec-detail:active {
+  background: var(--blue-strong);
+}
+
+@keyframes rec-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* 움직임 줄이기: 기다리지 않고 바로, 흐려졌다 나타나기만 한다 */
+@media (prefers-reduced-motion: reduce) {
+  .chat-in {
+    animation-name: vt-fade-in;
+    animation-delay: 0ms !important;
+  }
+}

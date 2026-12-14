@@ -1,0 +1,265 @@
+import { Fragment, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { useNavigate } from 'react-router'
+import { inTab } from '../audience'
+import { KindFilter, type KindFilterValue } from '../components/KindFilter'
+import { PlaceDetail } from '../components/PlaceDetail'
+import { PlaceListItem } from '../components/PlaceListItem'
+import { PlaceSheet } from '../components/PlaceSheet'
+import { RegionSheet } from '../components/RegionSheet'
+import { ScrollTopButton } from '../components/ScrollTopButton'
+import { places } from '../data/places'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useNow } from '../hooks/useNow'
+import { toSeoulTime } from '../openStatus'
+import { publicPath } from '../publicPath'
+import { groupByStation } from '../station'
+import { useListState } from '../listState'
+import { hintSeen, markHintSeen, ROW_SWIPE_HINT, takeSwipeHint } from '../swipeHint'
+import { AUDIENCES, type Audience } from '../types'
+import type { RecommendLocationState } from './RecommendPage'
+
+const NARROW = '(max-width: 899px)'
+const hasPlaceholder = places.some((p) => p.placeholder)
+const firstOf = (audience: Audience) => places.find((p) => inTab(p, audience))?.id ?? null
+
+/**
+ * 목록·상세 카드가 바뀔 때 View Transitions로 전환한다.
+ * dir: 'forward' | 'back'이면 그 방향으로 밀고, 없으면 흐려졌다 바뀌기만 한다.
+ * 지원하지 않는 브라우저와 움직임 줄이기 설정에서는 바로 바꾼다.
+ */
+const transition = (update: () => void, dir?: 'forward' | 'back') => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!document.startViewTransition || reduce) {
+    update()
+    return
+  }
+  const root = document.documentElement
+  if (dir) root.dataset.vtDir = dir
+  else delete root.dataset.vtDir
+  const vt = document.startViewTransition(() => flushSync(update))
+  // 빠르게 연달아 바꾸면 앞 전환이 건너뛰어지며 ready가 AbortError로 끝난다. 정상 동작이라 콘솔에 남기지 않는다.
+  vt.ready.catch(() => {})
+  vt.finished.finally(() => delete root.dataset.vtDir)
+}
+
+export function HomePage() {
+  // 탭·종류는 페이지를 오가도 남도록 RootLayout이 가진다
+  const { tab, setTab, kind, setKind } = useListState()
+  const navigate = useNavigate()
+  const narrow = useMediaQuery(NARROW)
+  const now = toSeoulTime(useNow())
+  // 넓은 화면: 오른쪽 카드에 보일 장소
+  const [selectedId, setSelectedId] = useState<string | null>(() => firstOf(tab))
+  // 좁은 화면: 시트에 보일 장소와 열림 여부. 닫히는 동안 내용이 남도록 둘을 나눈다.
+  const [sheetId, setSheetId] = useState<string | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetDir, setSheetDir] = useState<'next' | 'prev' | null>(null)
+  const [sheetHint, setSheetHint] = useState(false)
+  const [regionOpen, setRegionOpen] = useState(false)
+  // 오른쪽으로 밀어 길찾기 칸이 열린 줄(한 번에 하나)
+  const [swipedId, setSwipedId] = useState<string | null>(null)
+  // 처음 한 번: 첫 줄이 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다(휴대폰에서만 실제로 움직인다)
+  const [rowHint, setRowHint] = useState(() => !hintSeen(ROW_SWIPE_HINT))
+
+  // 길찾기 칸이 열린 채로 스크롤하거나 다른 곳을 누르면 닫는다
+  useEffect(() => {
+    if (!swipedId) return
+    const close = () => setSwipedId(null)
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element).closest?.('[data-swiped]')) close()
+    }
+    window.addEventListener('scroll', close, { passive: true })
+    document.addEventListener('pointerdown', onDown, { capture: true })
+    return () => {
+      window.removeEventListener('scroll', close)
+      document.removeEventListener('pointerdown', onDown, { capture: true })
+    }
+  }, [swipedId])
+
+  const filtered = places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind))
+  // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
+  const groups = groupByStation(filtered)
+  const visible = groups.flatMap((g) => g.places)
+  // 고른 장소가 필터로 사라졌으면 넓은 화면의 카드는 첫 장소를 보여 준다.
+  const detail = visible.find((p) => p.id === selectedId) ?? visible[0]
+
+  const pickTab = (next: Audience) => {
+    if (next === tab) return
+    const dir = AUDIENCES.findIndex((a) => a.id === next) > AUDIENCES.findIndex((a) => a.id === tab) ? 'forward' : 'back'
+    setSwipedId(null)
+    transition(() => {
+      setTab(next)
+      setSelectedId(firstOf(next))
+    }, dir)
+  }
+
+  const pickKind = (next: KindFilterValue) => {
+    if (next === kind) return
+    setSwipedId(null)
+    transition(() => setKind(next))
+  }
+
+  const select = (id: string) => {
+    if (narrow) {
+      setSheetId(id)
+      setSheetDir(null)
+      // 넘겨 볼 가게가 있을 때, 처음 한 번만 좌우로 밀기 안내를 보여 준다
+      if (visible.length > 1 && takeSwipeHint()) setSheetHint(true)
+      setSheetOpen(true)
+    } else if (id !== detail?.id) {
+      transition(() => setSelectedId(id))
+    }
+  }
+
+  // 추천 채팅으로 바로 간다. 탭은 주소로, 보고 있던 종류는 첫 질문에 표시만 하도록 state로 넘긴다.
+  const openRecommend = () => {
+    setSwipedId(null)
+    navigate(`/recommend?${new URLSearchParams({ tab })}`, {
+      state: { listKind: kind === '전체' ? undefined : kind } satisfies RecommendLocationState,
+    })
+  }
+
+  const sheetPlace = places.find((p) => p.id === sheetId) ?? null
+  // 시트의 이전·다음은 지금 보이는 목록(탭·필터 적용) 안에서 돌고, 끝에서는 반대쪽 끝으로 간다
+  const sheetIndex = visible.findIndex((p) => p.id === sheetId)
+  const sheetPosition = sheetIndex >= 0 ? { index: sheetIndex + 1, total: visible.length } : null
+  const moveSheet = (step: 1 | -1) => {
+    if (sheetIndex < 0 || visible.length < 2) return
+    setSheetDir(step === 1 ? 'next' : 'prev')
+    // 빠르게 여러 번 눌러도 한 번에 한 칸씩 넘어가도록, 그려진 화면이 아니라 직전 값에서 계산한다
+    setSheetId((cur) => {
+      const i = visible.findIndex((p) => p.id === cur)
+      return i < 0 ? cur : visible[(i + step + visible.length) % visible.length].id
+    })
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <span className="brand">모란 맛집</span>
+          <button type="button" className="region-button" aria-haspopup="dialog" onClick={() => setRegionOpen(true)}>
+            지역
+          </button>
+        </div>
+      </header>
+
+      <main className="main">
+        <div className="hero">
+          <div className="hero-text">
+          <h1 id="page-title" className="title" tabIndex={-1}>
+            모란역 근처에서
+            <br />
+            괜찮았던 곳을 모았어요
+          </h1>
+          <p className="lead">
+            <span className="wide-only">직접 가 본 식당과 카페만 적었어요. </span>
+            {hasPlaceholder && '가게 정보는 아직 예시예요.'}
+          </p>
+          </div>
+          {/* 장식용 이모지(토스페이스). 출처는 아래 footer와 public/tossface/LICENSE.txt */}
+          <div className="hero-art" aria-hidden="true">
+            <img className="hero-art-main" src={publicPath('tossface/u1F35A.svg')} alt="" width="40" height="40" />
+            <img className="hero-art-sub" src={publicPath('tossface/u2615.svg')} alt="" width="40" height="40" />
+          </div>
+        </div>
+
+        <div className="layout">
+          <section className="list-area" aria-label="장소 목록">
+            <div className="segment" role="group" aria-label="누구와 갈지" data-active={tab}>
+              <span className="segment-thumb" aria-hidden="true" />
+              {AUDIENCES.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  className="segment-button"
+                  aria-pressed={tab === a.id}
+                  onClick={() => pickTab(a.id)}
+                >
+                  <span className="wide-only">{a.long}</span>
+                  <span className="narrow-only">{a.short}</span>
+                </button>
+              ))}
+            </div>
+
+            <KindFilter value={kind} onChange={pickKind} onRecommend={openRecommend} />
+
+            <div className="results">
+              <div className="results-head">
+                <p className="count" aria-live="polite">
+                  모두 {visible.length}곳
+                  {/* 아래에 따로 묶인 다른 역 가게도 센다는 것을 적어 둔다 */}
+                  {groups.length > 1 &&
+                    ` (${groups
+                      .slice(1)
+                      .map((g) => `${g.station} ${g.places.length}곳`)
+                      .join(', ')} 포함)`}
+                </p>
+              </div>
+
+            {visible.length > 0 ? (
+              groups.map((g, gi) => (
+              <Fragment key={g.station}>
+              {gi > 0 && (
+                <h2 className="list-group">
+                  {g.station} 근처 <span className="list-group-count">{g.places.length}곳</span>
+                </h2>
+              )}
+              <ul className="list">
+                {g.places.map((place) => {
+                  const i = visible.indexOf(place)
+                  return (
+                  <PlaceListItem
+                    key={place.id}
+                    place={place}
+                    selected={place.id === detail?.id}
+                    opensSheet={narrow}
+                    onSelect={() => select(place.id)}
+                    now={now}
+                    swiped={swipedId === place.id}
+                    onSwipedChange={(open) => setSwipedId(open ? place.id : null)}
+                    peek={rowHint && i === 0}
+                    onPeekEnd={() => {
+                      markHintSeen(ROW_SWIPE_HINT)
+                      setRowHint(false)
+                    }}
+                  />
+                  )
+                })}
+              </ul>
+              </Fragment>
+              ))
+            ) : (
+              <p className="empty">이 종류로 적어 둔 곳이 아직 없어요.</p>
+            )}
+            </div>
+          </section>
+
+          {!narrow && detail && <PlaceDetail place={detail} />}
+        </div>
+      </main>
+
+      <ScrollTopButton focusTargetId="page-title" />
+
+      <RegionSheet open={regionOpen} onClose={() => setRegionOpen(false)} />
+
+      {/* 넓은 화면으로 바뀌면 시트를 닫는다 */}
+      <PlaceSheet
+        place={sheetPlace}
+        open={narrow && sheetOpen}
+        onClose={() => {
+          setSheetOpen(false)
+          setSheetHint(false)
+        }}
+        position={sheetPosition}
+        hint={sheetHint}
+        onHintEnd={() => setSheetHint(false)}
+        onPrev={() => moveSheet(-1)}
+        onNext={() => moveSheet(1)}
+        dir={sheetDir}
+      />
+    </div>
+  )
+}
+

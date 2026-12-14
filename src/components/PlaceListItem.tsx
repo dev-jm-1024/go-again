@@ -1,0 +1,154 @@
+import { useRef, type PointerEvent } from 'react'
+import { buildRouteLink, detectMobilePlatform, watchIosFallback } from '../naverMap'
+import { getOpenStatus, todayHours, type SeoulTime } from '../openStatus'
+import type { Place } from '../types'
+import { PlaceTile } from './PlaceTile'
+
+const platform = detectMobilePlatform()
+/** 오른쪽으로 밀었을 때 드러나는 길찾기 칸의 너비(px) */
+const ACTION_WIDTH = 88
+
+interface Props {
+  place: Place
+  /** 넓은 화면에서 오른쪽 카드에 보이는 장소인지 */
+  selected: boolean
+  /** 좁은 화면이면 누를 때 시트가 열린다 */
+  opensSheet: boolean
+  onSelect: () => void
+  /** 서울 기준 현재 시각. 영업 상태 계산에 쓴다. */
+  now: SeoulTime
+  /** 오른쪽으로 밀어 길찾기 칸이 열려 있는지(한 번에 한 줄만) */
+  swiped: boolean
+  onSwipedChange: (open: boolean) => void
+  /** 처음 한 번: 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다 */
+  peek: boolean
+  onPeekEnd: () => void
+}
+
+export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
+  const status = place.openHours ? getOpenStatus(place.openHours, now, place.lastOrder) : null
+  // 휴대폰이고 좌표가 있을 때만 밀어서 길찾기를 쓸 수 있다
+  const route = opensSheet ? buildRouteLink(place, platform, window.location.origin) : null
+
+  const rowRef = useRef<HTMLButtonElement>(null)
+  const drag = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; offset: number } | null>(null)
+  /** 방금 민 손가락이 떨어질 때 생기는 click을 무시하려고 쓴다 */
+  const dragged = useRef(false)
+
+  const onPointerDown = (e: PointerEvent) => {
+    dragged.current = false
+    if (!route || e.pointerType === 'mouse') return
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, offset: swiped ? ACTION_WIDTH : 0 }
+  }
+
+  const onPointerMove = (e: PointerEvent) => {
+    const d = drag.current
+    const row = rowRef.current
+    if (!d || d.id !== e.pointerId || !row) return
+    const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    if (!d.axis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+      d.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+    }
+    if (d.axis !== 'x') return
+    dragged.current = true
+    const raw = (swiped ? ACTION_WIDTH : 0) + dx
+    // 왼쪽으로는 안 밀리고, 칸 너비를 넘으면 덜 따라온다
+    d.offset = raw <= 0 ? 0 : raw <= ACTION_WIDTH ? raw : ACTION_WIDTH + (raw - ACTION_WIDTH) * 0.3
+    row.style.transition = 'none'
+    row.style.transform = `translateX(${d.offset}px)`
+  }
+
+  const endDrag = (e: PointerEvent, cancelled: boolean) => {
+    const d = drag.current
+    const row = rowRef.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    if (d.axis !== 'x' || !row) return
+    // 인라인 값을 지우면 CSS(data-swiped)가 정한 자리로 부드럽게 간다
+    row.style.transition = ''
+    row.style.transform = ''
+    const open = cancelled ? swiped : d.offset > ACTION_WIDTH / 2
+    if (open !== swiped) onSwipedChange(open)
+  }
+
+  const onClick = () => {
+    if (dragged.current) {
+      dragged.current = false
+      return
+    }
+    // 길찾기 칸이 열려 있으면 누를 때 먼저 닫는다
+    if (swiped) {
+      onSwipedChange(false)
+      return
+    }
+    onSelect()
+  }
+
+  return (
+    <li className="row-item" data-swiped={swiped || undefined}>
+      {route && (
+        <a
+          className="row-action"
+          href={route.href}
+          tabIndex={swiped ? 0 : -1}
+          aria-hidden={!swiped}
+          aria-label={`${place.name}까지 네이버 지도 앱으로 길찾기`}
+          onClick={() => {
+            if (platform === 'ios') watchIosFallback(route.fallback)
+            onSwipedChange(false)
+          }}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <circle cx="12" cy="10" r="2.3" fill="currentColor" />
+          </svg>
+          길찾기
+        </a>
+      )}
+      <button
+        ref={rowRef}
+        type="button"
+        className="row"
+        data-peek={(peek && !!route) || undefined}
+        aria-haspopup={opensSheet ? 'dialog' : undefined}
+        aria-pressed={opensSheet ? undefined : selected}
+        onClick={onClick}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => endDrag(e, false)}
+        onPointerCancel={(e) => endDrag(e, true)}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget && e.animationName === 'row-peek') onPeekEnd()
+        }}
+      >
+        <PlaceTile place={place} size="m" />
+        <span className="row-text">
+          <span className="row-name">{place.listName ?? place.name}</span>
+          <span className="row-sub">
+            {/* 요일마다 시간이 달라 요약과 오늘 상태가 어긋나 보이지 않게, 오늘 영업시간을 보여 준다 */}
+            {place.category} · {(place.openHours && todayHours(place.openHours, now)) ?? place.hoursSummary}
+          </span>
+        </span>
+        {status && (
+          <span className="row-status" data-state={status.state}>
+            {status.label}
+          </span>
+        )}
+        {opensSheet && (
+          // 눌러서 상세를 볼 수 있다는 표시
+          <svg className="row-chevron" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </button>
+    </li>
+  )
+}

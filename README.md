@@ -1,0 +1,57 @@
+<p align="center">
+  <img src="public/img/icon-192.png" alt="아이콘: 파란 바탕 위 김이 나는 밥그릇" width="96" height="96" />
+</p>
+
+<h1 align="center">모란 맛집</h1>
+
+<p align="center">살면서 N번째 가도 괜찮은 식당과 카페를 모아 두는 웹사이트예요.</p>
+
+<p align="center"><a href="https://dev-jm-1024.github.io/go-again/">https://dev-jm-1024.github.io/go-again/</a></p>
+
+## 할 수 있는 것
+
+- **목록:** "혼자 가기"·"친구랑 가기"로 나눠 보고, 식당·카페로 한 번 더 걸러요.
+- **영업 상태:** 서울 시각 기준으로 영업 중, 주문 마감, 브레이크타임, 휴무를 보여 줘요. 라스트오더가 있는 가게는 언제까지 주문할 수 있는지도 알려 줘요.
+- **가게 정보:** 가까운 역 출구와 걷는 시간, 영업시간, 가격, 자리, 메모. 네이버 지도로 바로 길을 찾을 수 있어요.
+- **추천:** 몇 가지 질문에 답하면 지금 주문할 수 있는 곳 중에서 한 곳을 골라 줘요.
+
+지금은 모란역 근처만 있어요. 다른 지역은 준비하고 있어요.
+
+## 실행하기
+
+Node 26.15.0, pnpm 12가 필요해요.
+
+```bash
+pnpm install
+pnpm dev      # http://localhost:5173
+pnpm build    # 타입 검사 + 빌드
+pnpm lint
+```
+
+GitHub Pages처럼 하위 경로(`아이디.github.io/저장소/`)에 올릴 때는 경로를 넣어 빌드해요.
+
+```bash
+BASE_PATH=/저장소/ pnpm build
+pnpm preview  # 빌드 결과 확인
+```
+
+서버 없는 정적 사이트예요. 가게 데이터는 `src/data/places.ts`에 있어요. 가게를 추가하는 방법과 규칙은 그 파일 맨 위 주석에 있어요.
+
+## 알아 둘 점
+
+- 상호·주소·영업시간·전화번호·위치는 네이버 지도 등록 정보를 참고했어요(2026년 12월 기준). 바뀌었을 수 있으니 가기 전에 한 번 더 확인해 주세요.
+- 개인이 만든 기록이며 네이버와는 관계없어요.
+- 정보가 틀렸거나 내려야 할 가게가 있으면 [Issues](https://github.com/dev-jm-1024/go-again/issues)에 남겨 주세요.
+
+## 출처
+
+- 아이콘·프로필 이미지: OpenAI로 생성
+- 이모지: [토스페이스](https://toss.im/tossface/copyright) ([라이선스](public/tossface/LICENSE.txt))
+- 만든 도구: React, TypeScript, Vite, React Router, oxlint
+
+## 라이선스
+
+코드는 [MIT](LICENSE)예요. 아래는 대상이 아니에요.
+
+- `src/data/`의 가게 정보와 메모
+- `public/`의 이미지 (토스페이스 이모지는 토스페이스 라이선스를 따라요)

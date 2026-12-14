@@ -1,0 +1,91 @@
+:root {
+  /* 글자: 진함 → 흐림 */
+  --grey-900: #191f28;
+  --grey-800: #333d4b;
+  --grey-700: #4e5968;
+  --grey-600: #6b7684;
+  --grey-500: #8b95a1;
+  /* 면과 선 */
+  --grey-200: #e5e8eb;
+  --grey-100: #f2f4f6;
+  --grey-50: #f9fafb;
+  /* 강조색은 파랑 하나 */
+  --blue: #3182f6;
+  --blue-strong: #1b64da;
+  --blue-soft: #e8f3ff;
+  /* 종류 타일 */
+  /* 종류 색. 아이콘(토스페이스 🍚·☕)이 회색·흰색 위주라 흰 밥과 커피색이 살아나는 따뜻한 톤으로 골랐다.
+     fg는 칩 글자색이며 bg 위에서 대비 4.5:1 이상이다. */
+  --tile-meal-bg: #fde6b0;
+  --tile-meal-fg: #8a5300;
+  --tile-cafe-bg: #e4d3c2;
+  --tile-cafe-fg: #6e4944;
+
+  /* 움직임: 빠름(hover·누름) / 기본(전환) / 느림(올라오는 창) */
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --ease-move: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-state: cubic-bezier(0.4, 0, 0.2, 1);
+
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: var(--grey-900);
+  background: #fff;
+  color-scheme: light;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* 내용이 화면보다 짧아도 푸터가 화면 아래에 붙도록 세로로 쌓는다(푸터는 margin-top: auto) */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/*
+ * 초점 테두리는 키보드로 움직일 때만 보인다.
+ * 손가락·마우스로 누른 뒤에는 시트가 열리고 닫힐 때 브라우저가 옮긴 초점에도 테두리를 그리지 않는다.
+ * (data-input은 main.tsx에서 마지막 입력 방식에 따라 바꾼다)
+ */
+:root:not([data-input='pointer']) :focus-visible:not([tabindex='-1']) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+:root[data-input='pointer'] :focus {
+  outline: none;
+}
+
+/*
+ * 제목처럼 스크립트가 초점만 옮겨 두는 요소(tabindex="-1")는 누를 수 있는 것이 아니라서 테두리를 그리지 않는다.
+ * 추천 채팅은 들어오자마자 카드 메뉴를 띄워 제목에 초점을 두는데, 아직 누른 적이 없어 위 규칙으로는 테두리가 생겼다.
+ */
+[tabindex='-1']:focus {
+  outline: none;
+}
