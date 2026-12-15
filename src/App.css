@@ -53,12 +53,12 @@
   margin-top: 8px;
   font-size: 16px;
   line-height: 1.6;
-  color: var(--grey-600);
+  color: var(--text-secondary);
 }
 
 .region-ok {
   min-height: 52px;
-  background: var(--blue);
+  background: var(--blue-strong);
   border: 0;
   border-radius: 14px;
   font-size: 16px;
@@ -68,7 +68,7 @@
 }
 
 .region-ok:active {
-  background: var(--blue-strong);
+  background: var(--blue-deep);
 }
 
 /* 본문 */
@@ -122,7 +122,7 @@
   margin: auto auto 0;
   padding: 0 32px 40px;
   font-size: 13px;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 .footer a {
@@ -176,7 +176,7 @@
   border-radius: 10px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--grey-600);
+  color: var(--text-secondary);
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease-state);
 }
@@ -222,7 +222,7 @@
   border-radius: 10px;
   font-size: 15px;
   font-weight: 500;
-  color: var(--grey-600);
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
@@ -242,7 +242,7 @@
 /* 추천: 거르기가 아니라 추천 시트를 여는 버튼. 파란 글자로 눈에 띄게, 누르는 순간만 연한 파랑 */
 .chip[data-kind='추천'] {
   font-weight: 600;
-  color: var(--blue);
+  color: var(--blue-strong);
 }
 
 .chip[data-kind='추천']:active {
@@ -262,7 +262,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: var(--grey-600);
+  color: var(--text-secondary);
 }
 
 /* 목록: 탭·필터를 바꿀 때 이 덩어리만 전환한다 */
@@ -294,7 +294,7 @@
 .list-group-count {
   margin-left: 4px;
   font-weight: 500;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 .row {
@@ -341,25 +341,25 @@
 
 .row-sub {
   font-size: 14px;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 .row-status {
   flex: none;
   font-size: 14px;
   font-weight: 600;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
   white-space: nowrap;
 }
 
 .row-status:is([data-state='open'], [data-state='soon']) {
-  color: var(--blue);
+  color: var(--blue-strong);
 }
 
 /* 상세의 영업 상태 한 줄 */
 .status {
   font-size: 15px;
-  color: var(--grey-600);
+  color: var(--text-secondary);
 }
 
 .status strong {
@@ -368,12 +368,12 @@
 }
 
 .status:is([data-state='open'], [data-state='soon']) strong {
-  color: var(--blue);
+  color: var(--blue-strong);
 }
 
 .empty {
   padding: 24px 16px;
-  color: var(--grey-600);
+  color: var(--text-secondary);
 }
 
 /* 종류 타일 */
@@ -431,7 +431,7 @@
 
 .detail-kind {
   font-size: 14px;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 .detail-name {
@@ -464,7 +464,7 @@
 
 .facts dt {
   flex-shrink: 0;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 .facts dd {
@@ -485,7 +485,7 @@
 
 .facts-note {
   font-size: 13px;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 /* 지도 버튼 묶음: 길찾기(보조) + 네이버 지도에서 보기(주) */
@@ -517,7 +517,7 @@
   display: block;
   flex: 1;
   padding: 16px 0;
-  background: var(--blue);
+  background: var(--blue-strong);
   border-radius: 14px;
   font-size: 16px;
   font-weight: 600;
@@ -528,7 +528,7 @@
 }
 
 .map-button:hover {
-  background: var(--blue-strong);
+  background: var(--blue-deep);
 }
 
 /* 좁은 화면: 상세 카드 대신 그 자리에서 펼친다 */
@@ -589,7 +589,7 @@
   .lead {
     margin-top: 10px;
     font-size: 15px;
-    color: var(--grey-600);
+    color: var(--text-secondary);
   }
 
   .layout {
@@ -810,7 +810,7 @@ html:has(.sheet[open]) {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 /* 이전·다음으로 넘긴 내용: 넘긴 방향에서 살짝 밀려 들어온다 */
@@ -947,7 +947,7 @@ html:has(.sheet[open]) {
   border-radius: 10px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--grey-600);
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
@@ -1251,7 +1251,7 @@ html:has(.sheet[open]) {
 .row-chevron {
   flex: none;
   margin-left: -8px;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 /*
@@ -1300,7 +1300,7 @@ html:has(.sheet[open]) {
     justify-content: center;
     gap: 4px;
     width: 88px;
-    background: var(--blue);
+    background: var(--blue-strong);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
@@ -1308,7 +1308,7 @@ html:has(.sheet[open]) {
   }
 
   .row-action:active {
-    background: var(--blue-strong);
+    background: var(--blue-deep);
   }
 
   .row[data-peek] {
@@ -1393,7 +1393,7 @@ html:has(.sheet[open]) {
 
 .chat-profile-desc {
   font-size: 14px;
-  color: var(--grey-600);
+  color: var(--text-secondary);
 }
 
 .chat-log {
@@ -1425,7 +1425,7 @@ html:has(.sheet[open]) {
 /* 내 답. 누르면 그 질문부터 다시 고른다 */
 .bubble-me {
   align-self: flex-end;
-  background: var(--blue);
+  background: var(--blue-strong);
   color: #fff;
   border: 0;
   border-bottom-right-radius: 6px;
@@ -1436,7 +1436,7 @@ html:has(.sheet[open]) {
 }
 
 .bubble-me:active {
-  background: var(--blue-strong);
+  background: var(--blue-deep);
 }
 
 /* 새 질문(또는 결과)은 앞 대화와 조금 떨어뜨린다 */
@@ -1452,7 +1452,7 @@ html:has(.sheet[open]) {
 .chat-step {
   padding-left: 4px;
   font-size: 13px;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 .chat-tail {
@@ -1468,7 +1468,7 @@ html:has(.sheet[open]) {
   align-self: flex-end;
   min-height: 44px;
   padding: 0 18px;
-  background: var(--blue);
+  background: var(--blue-strong);
   border: 0;
   border-radius: 999px;
   font-size: 15px;
@@ -1490,7 +1490,7 @@ html:has(.sheet[open]) {
   background: none;
   border: 0;
   font-size: 14px;
-  color: var(--grey-600);
+  color: var(--text-secondary);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -1505,7 +1505,7 @@ html:has(.sheet[open]) {
   padding: 0;
   list-style: none;
   font-size: 14px;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 .rec-reasons li {
@@ -1527,7 +1527,7 @@ html:has(.sheet[open]) {
 
 .rec-reasons li[data-ok]::before {
   content: '✓';
-  color: var(--blue);
+  color: var(--blue-strong);
 }
 
 .visually-hidden {
@@ -1659,7 +1659,7 @@ html:has(.sheet[open]) {
 
 .choice-desc {
   font-size: 14px;
-  color: var(--grey-600);
+  color: var(--text-secondary);
 }
 
 .choice-close {
@@ -1711,7 +1711,7 @@ html:has(.sheet[open]) {
 
 .rec-sub {
   font-size: 14px;
-  color: var(--grey-600);
+  color: var(--text-secondary);
 }
 
 .rec-memo {
@@ -1725,7 +1725,7 @@ html:has(.sheet[open]) {
   margin-top: -8px;
   padding: 0 4px;
   font-size: 13px;
-  color: var(--grey-500);
+  color: var(--text-tertiary);
 }
 
 .rec-actions {
@@ -1754,12 +1754,12 @@ html:has(.sheet[open]) {
 }
 
 .rec-detail {
-  background: var(--blue);
+  background: var(--blue-strong);
   color: #fff;
 }
 
 .rec-detail:active {
-  background: var(--blue-strong);
+  background: var(--blue-deep);
 }
 
 @keyframes rec-rise {

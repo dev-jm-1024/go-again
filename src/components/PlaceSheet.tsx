@@ -78,7 +78,13 @@ export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hin
   // 다른 가게로 넘기면 맨 위부터 보이게 한다
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 })
-  }, [place?.id])
+    // 제목에 초점이 있던 채로 넘기면(←·→ 키) 내용이 새로 그려지며 초점이 시트 밖(body)으로 빠진다.
+    // 그러면 다음 키가 시트에 닿지 않으므로 새 제목으로 옮긴다. 화면 낭독기도 새 가게 이름을 읽는다.
+    const dialog = ref.current
+    if (dialog?.open && !dialog.contains(document.activeElement)) {
+      document.getElementById('sheet-title')?.focus({ preventScroll: true })
+    }
+  }, [place?.id, ref])
 
   return (
     <dialog
@@ -92,7 +98,8 @@ export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hin
         onClose()
       }}
       onKeyDown={(e) => {
-        if (!canMove) return
+        // Alt+← (브라우저 뒤로 가기) 같은 조합 키는 브라우저에 맡긴다
+        if (!canMove || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
         if (e.key === 'ArrowRight') onNext()
         else if (e.key === 'ArrowLeft') onPrev()
       }}

@@ -93,14 +93,25 @@ export function RecommendPage() {
   useEffect(() => {
     if (!moved || !done) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const timer = window.setTimeout(() => {
+    const focusResult = () => {
       const tail = tailRef.current
       if (!tail) return
       tail.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
       // 결과가 나오면 키보드로 쓰는 사람이 바로 누를 수 있게 결과의 첫 버튼에 초점을 둔다
       tail.querySelector('button')?.focus({ preventScroll: true })
+    }
+    let closing: HTMLDialogElement | null = null
+    const timer = window.setTimeout(() => {
+      // 선택 카드 시트(모달)가 아직 닫히는 중이면 뒤 페이지에 초점을 둘 수 없다. 다 닫힌 뒤에 옮긴다.
+      // (움직임 줄이기에서는 이 타이머가 바로 울려서 자주 생긴다)
+      closing = document.querySelector<HTMLDialogElement>('dialog[open]')
+      if (closing) closing.addEventListener('close', focusResult, { once: true })
+      else focusResult()
     }, reduce ? 0 : nextDelay + STEP)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      closing?.removeEventListener('close', focusResult)
+    }
   }, [moved, done, nextDelay])
 
   // 앱 안에서 왔으면 이전 페이지로, 주소로 바로 들어왔으면 목록으로.
