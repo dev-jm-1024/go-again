@@ -9,7 +9,7 @@ import { useNow } from '../hooks/useNow'
 import { toSeoulTime } from '../openStatus'
 import { placeStatus } from '../placeStatus'
 import { publicPath } from '../publicPath'
-import { pickPlace, reactionFor, reasonsFor, remainingQuestions, type Answer, type Option, type Pick } from '../recommend'
+import { pickPlace, reactionFor, reasonsFor, remainingQuestions, toFixedTab, type Answer, type Option, type Pick } from '../recommend'
 import { KINDS, type Audience, type Kind } from '../types'
 
 
@@ -31,14 +31,14 @@ const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` })
 
 /**
  * 추천 채팅. /recommend?tab=solo|friends&kind=식당|카페
- * 보통 목록의 시트에서 식당·카페를 고르고 들어온다. kind 없이 주소로 바로 오면 채팅에서 먼저 묻는다.
+ * 목록에서 들어오면 tab만 정해져 있고, 식당·카페는 채팅의 첫 질문으로 묻는다(목록에서 보던 종류는 표시만 한다).
  * 질문과 고르는 방법은 recommend.ts.
  */
 export function RecommendPage() {
   const [params, setParams] = useSearchParams()
   const tab = toAudience(params.get('tab'))
-  // 목록의 탭에서 들어왔으면 "누구랑"을 묻지 않고 그 탭을 따른다. 주소로 바로 오면(tab 없음) 묻는다.
-  const fixedTab = params.has('tab') ? tab : null
+  // 목록의 탭에서 들어왔으면 "누구랑"을 묻지 않고 그 탭을 따른다. tab이 없거나 틀린 값이면 묻는다.
+  const fixedTab = toFixedTab(params.get('tab'))
   const kind = toKind(params.get('kind'))
   const navigate = useNavigate()
   const location = useLocation()
@@ -97,7 +97,7 @@ export function RecommendPage() {
       const tail = tailRef.current
       if (!tail) return
       tail.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
-      // 키보드로 고르는 사람이 바로 다음 답을 고를 수 있게 첫 버튼에 초점을 둔다
+      // 결과가 나오면 키보드로 쓰는 사람이 바로 누를 수 있게 결과의 첫 버튼에 초점을 둔다
       tail.querySelector('button')?.focus({ preventScroll: true })
     }, reduce ? 0 : nextDelay + STEP)
     return () => window.clearTimeout(timer)
