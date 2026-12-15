@@ -213,6 +213,13 @@
   margin: 20px 0 12px;
 }
 
+/* 거르기 버튼 묶음(전체·식당·카페). 화면 낭독기에 "종류" 그룹으로 알리고, 칸은 바깥 격자를 그대로 쓴다. */
+.chips-group {
+  grid-column: span 3;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
 .chip {
   position: relative;
   min-height: 40px;
@@ -315,7 +322,8 @@
   background: var(--grey-50);
 }
 
-.row[aria-pressed='true'] {
+/* 넓은 화면에서 오른쪽 카드에 보이는 줄 */
+.row[aria-current='true'] {
   background: var(--grey-100);
 }
 

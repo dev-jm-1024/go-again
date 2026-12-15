@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react'
+import { useRef, type MouseEvent, type PointerEvent } from 'react'
 import { buildRouteLink, detectMobilePlatform, watchIosFallback } from '../naverMap'
 import type { SeoulTime } from '../openStatus'
 import { placeStatus, placeTodayHours } from '../placeStatus'
@@ -37,9 +37,24 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
   const dragged = useRef(false)
 
   const onPointerDown = (e: PointerEvent) => {
+    // 두 번째 손가락이 닿으면 밀기가 아니다. 하던 밀기를 그만두고 제자리로 돌린다.
+    if (!e.isPrimary) {
+      cancelDrag()
+      return
+    }
     dragged.current = false
     if (!route || e.pointerType === 'mouse') return
+    // 새 제스처는 남은 상태를 덮어쓴다(손 뗀 신호를 놓쳤어도 밀기가 굳지 않게)
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, offset: swiped ? ACTION_WIDTH : 0 }
+  }
+
+  const cancelDrag = () => {
+    const row = rowRef.current
+    if (drag.current && row) {
+      row.style.transition = ''
+      row.style.transform = ''
+    }
+    drag.current = null
   }
 
   const onPointerMove = (e: PointerEvent) => {
@@ -74,11 +89,11 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
     if (open !== swiped) onSwipedChange(open)
   }
 
-  const onClick = () => {
-    if (dragged.current) {
-      dragged.current = false
-      return
-    }
+  const onClick = (e: MouseEvent) => {
+    // 민 손가락을 뗄 때 생기는 click은 무시한다. 키보드(Enter·Space)로 누른 click은 detail이 0이라 그대로 받는다.
+    const fromSwipe = dragged.current && e.detail !== 0
+    dragged.current = false
+    if (fromSwipe) return
     // 길찾기 칸이 열려 있으면 누를 때 먼저 닫는다
     if (swiped) {
       onSwipedChange(false)
@@ -120,7 +135,8 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
         className="row"
         data-peek={(peek && !!route) || undefined}
         aria-haspopup={opensSheet ? 'dialog' : undefined}
-        aria-pressed={opensSheet ? undefined : selected}
+        // 넓은 화면에서 오른쪽 카드에 보이는 줄. 다시 눌러도 꺼지지 않으므로 토글(aria-pressed)이 아니라 현재 항목으로 알린다.
+        aria-current={!opensSheet && selected ? 'true' : undefined}
         onClick={onClick}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

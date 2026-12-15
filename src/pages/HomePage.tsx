@@ -54,6 +54,8 @@ export function HomePage() {
   // 좁은 화면: 시트에 보일 장소와 열림 여부. 닫히는 동안 내용이 남도록 둘을 나눈다.
   const [sheetId, setSheetId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  // 시트를 연 때의 목록 순서(id). 열려 있는 동안 영업 상태가 바뀌어도 이전·다음과 "3/16"이 흔들리지 않게 이 순서를 쓴다.
+  const [frozenOrder, setFrozenOrder] = useState<string[] | null>(null)
   const [sheetDir, setSheetDir] = useState<'next' | 'prev' | null>(null)
   const [sheetHint, setSheetHint] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
@@ -78,10 +80,11 @@ export function HomePage() {
   }, [swipedId])
 
   // 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순(listOrder.ts)
-  const filtered = sortForList(
+  const sorted = sortForList(
     places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind)),
     now,
   )
+  const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
   const groups = groupByStation(filtered)
   const visible = groups.flatMap((g) => g.places)
@@ -110,6 +113,7 @@ export function HomePage() {
       setSheetDir(null)
       // 넘겨 볼 가게가 있을 때, 처음 한 번만 좌우로 밀기 안내를 보여 준다
       if (visible.length > 1 && takeSwipeHint()) setSheetHint(true)
+      setFrozenOrder(visible.map((p) => p.id))
       setSheetOpen(true)
     } else if (id !== detail?.id) {
       transition(() => setSelectedId(id))
@@ -209,11 +213,10 @@ export function HomePage() {
             {visible.length > 0 ? (
               groups.map((g, gi) => (
               <Fragment key={g.station}>
-              {gi > 0 && (
-                <h2 className="list-group">
-                  {g.station} 근처 <span className="list-group-count">{g.places.length}곳</span>
-                </h2>
-              )}
+              {/* 기준 역 묶음은 목록 맨 위라 제목을 보이지 않게 두고, 화면 낭독기의 제목 목록에는 넣는다 */}
+              <h2 className={gi > 0 ? 'list-group' : 'visually-hidden'}>
+                {g.station} 근처 <span className="list-group-count">{g.places.length}곳</span>
+              </h2>
               <ul className="list">
                 {g.places.map((place) => {
                   const i = visible.indexOf(place)
@@ -258,6 +261,7 @@ export function HomePage() {
         open={narrow && sheetOpen}
         onClose={() => {
           setSheetOpen(false)
+          setFrozenOrder(null)
           setSheetHint(false)
         }}
         position={sheetPosition}
