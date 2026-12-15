@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest'
-import { buildRouteLink, detectMobilePlatform, toNaverMapHref } from './naverMap'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { buildRouteLink, detectMobilePlatform, IOS_FALLBACK_DELAY, toNaverMapHref, watchIosFallback } from './naverMap'
 import type { Place } from './types'
 
 const place: Place = {
@@ -90,5 +90,73 @@ describe('buildRouteLink', () => {
   })
   test('Android: 가게 페이지가 없으면 Play 스토어로', () => {
     expect(buildRouteLink({ ...place, naverMapUrl: undefined }, 'android', 'x')!.fallback).toMatch(/^https:\/\/play\.google\.com\//)
+  })
+})
+
+describe('toNaverMapHref: 주소 꾸밈', () => {
+  test.each(['https://a:b@map.naver.com/p/entry/place/1', 'https://user@map.naver.com/p', 'https://map.naver.com:444/p'])('막는 주소: %s', (url) => {
+    expect(toNaverMapHref(url)).toBeNull()
+  })
+})
+
+describe('watchIosFallback', () => {
+  /** window·document를 흉내 낸다(이 테스트는 브라우저 없이 돈다) */
+  function fakePage() {
+    const listeners = new Map<string, Set<() => void>>()
+    const target = {
+      addEventListener: (t: string, f: () => void) => listeners.set(t, (listeners.get(t) ?? new Set()).add(f)),
+      removeEventListener: (t: string, f: () => void) => listeners.get(t)?.delete(f),
+    }
+    const page = { visibility: 'visible' as DocumentVisibilityState, href: 'https://site/', listeners }
+    vi.stubGlobal('document', { ...target, get visibilityState() { return page.visibility } })
+    vi.stubGlobal('window', {
+      ...target,
+      setTimeout: (f: () => void, ms: number) => setTimeout(f, ms),
+      clearTimeout: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+      location: { set href(v: string) { page.href = v }, get href() { return page.href } },
+    })
+    const fire = (t: string) => listeners.get(t)?.forEach((f) => f())
+    return { page, fire, count: () => [...listeners.values()].reduce((n, s) => n + s.size, 0) }
+  }
+
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  test('앱이 안 열리면(페이지가 계속 보이면) 기다린 뒤 대체 주소로 간다', () => {
+    const { page, count } = fakePage()
+    watchIosFallback('https://map.naver.com/p/entry/place/1')
+    vi.advanceTimersByTime(IOS_FALLBACK_DELAY - 1)
+    expect(page.href).toBe('https://site/')
+    vi.advanceTimersByTime(1)
+    expect(page.href).toBe('https://map.naver.com/p/entry/place/1')
+    expect(count()).toBe(0)
+  })
+
+  test('앱이 열려 페이지가 가려지면 가지 않는다', () => {
+    const { page, fire, count } = fakePage()
+    watchIosFallback('https://map.naver.com/p/entry/place/1')
+    page.visibility = 'hidden'
+    fire('visibilitychange')
+    page.visibility = 'visible' // 앱에서 돌아옴
+    vi.advanceTimersByTime(IOS_FALLBACK_DELAY * 2)
+    expect(page.href).toBe('https://site/')
+    expect(count()).toBe(0)
+  })
+
+  test('두 번 누르면 앞의 기다림은 취소되고 한 번만 간다', () => {
+    const { page, count } = fakePage()
+    const hrefs: string[] = []
+    watchIosFallback('https://first.example/')
+    vi.advanceTimersByTime(1000)
+    watchIosFallback('https://second.example/')
+    expect(count()).toBe(2) // 리스너 두 개(visibilitychange, pagehide)만 남는다
+    for (let i = 0; i < 6; i++) {
+      vi.advanceTimersByTime(500)
+      if (!hrefs.includes(page.href)) hrefs.push(page.href)
+    }
+    expect(hrefs).toEqual(['https://site/', 'https://second.example/'])
   })
 })

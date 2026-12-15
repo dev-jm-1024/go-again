@@ -76,7 +76,8 @@ const fmt = (min: number) => {
 function nextOpening(schedule: Schedule, day: number): string | null {
   for (let i = 1; i <= 7; i++) {
     const ranges = parseDay(schedule.hours(i))
-    const when = i === 1 ? '내일' : `${DAY_NAMES[(day + i) % 7]}요일`
+    // 일주일 뒤 같은 요일이면 "다음 주"를 붙인다(그냥 "월요일"이면 오늘로 읽힌다)
+    const when = i === 1 ? '내일' : `${i === 7 ? '다음 주 ' : ''}${DAY_NAMES[(day + i) % 7]}요일`
     if (ranges === null) return `${when} 영업시간은 네이버 지도에서 확인해 주세요`
     if (ranges.length > 0) {
       return `${when} ${fmt(ranges[0][0])}에 열어요`
@@ -90,7 +91,8 @@ const SOON = 60
 
 /** 영업 시간대 안일 때의 상태. lastOrder는 그날 마지막 시간대에만 넘긴다(모르면 NaN). */
 function duringOpen(now: number, end: number, beforeBreak: boolean, lastOrder: number): OpenStatus {
-  const closeAt = `${fmt(end)}에 닫아요`
+  // 자정은 "24:00"보다 "자정"이 읽기 쉽다(여는 시각의 "00:00"은 "내일 자정"이 헷갈려 그대로 둔다)
+  const closeAt = end % DAY === 0 ? '자정에 닫아요' : `${fmt(end)}에 닫아요`
   if (lastOrder <= end) {
     if (now >= lastOrder) return { state: 'lastorder', label: '주문 마감', detail: closeAt }
     const leftMin = lastOrder - now
@@ -146,7 +148,8 @@ export function todayHours(schedule: Schedule): string | null {
   if (today.length === 0) return '오늘 휴무'
   const start = today[0][0]
   const end = today[today.length - 1][1]
-  if (start === 0 && end >= DAY) return '오늘 24시간'
+  // 쉬는 시간 없이 하루 내내 열 때만 24시간이다
+  if (today.length === 1 && start === 0 && end >= DAY) return '오늘 24시간'
   return `오늘 ${fmt(start)}~${fmt(end)}`
 }
 
