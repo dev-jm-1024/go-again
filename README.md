@@ -26,6 +26,7 @@ pnpm install
 pnpm dev      # http://localhost:5173
 pnpm build    # 타입 검사 + 빌드
 pnpm lint
+pnpm test     # 테스트(가게 데이터 규칙 검사 포함)
 ```
 
 GitHub Pages처럼 하위 경로(`아이디.github.io/저장소/`)에 올릴 때는 경로를 넣어 빌드해요.
@@ -35,7 +36,7 @@ BASE_PATH=/저장소/ pnpm build
 pnpm preview  # 빌드 결과 확인
 ```
 
-서버 없는 정적 사이트예요. 가게 데이터는 `src/data/places.ts`에 있어요. 가게를 추가하는 방법과 규칙은 그 파일 맨 위 주석에 있어요.
+서버 없는 정적 사이트예요. 가게 데이터는 `src/data/places.ts`에 있어요. 가게를 추가하는 방법과 규칙은 그 파일 맨 위 주석에 있어요. 규칙은 `pnpm test`가 검사해요.
 
 ## 알아 둘 점
 

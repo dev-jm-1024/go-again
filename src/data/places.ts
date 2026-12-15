@@ -12,6 +12,7 @@ import type { Place } from '../types'
 // openHours: [일, 월, 화, 수, 목, 금, 토] 요일별 영업시간. "영업 중" 표시에 쓴다. 형식은 openStatus.ts 참고.
 // lastOrder: [일~토] 요일별 라스트오더. 확인된 곳만 적는다. 형식은 openStatus.ts 참고.
 // memo·price·seat는 확인된 것만 적는다. 비어 있으면 화면에서 그 칸을 숨긴다.
+// 위 규칙과 형식은 places.test.ts가 검사한다. 고친 뒤 pnpm test로 확인한다.
 
 /** 영업시간 등 가게 정보를 확인한 날짜 */
 export const INFO_DATE = '2026년 12월 11일'
