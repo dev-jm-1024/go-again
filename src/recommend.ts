@@ -1,6 +1,7 @@
 import { inTab } from './audience'
 import { places } from './data/places'
-import { canOrder, getOpenStatus, type SeoulTime } from './openStatus'
+import { canOrder, type SeoulTime } from './openStatus'
+import { placeStatus } from './placeStatus'
 import { stationOf } from './station'
 import type { Audience, Kind, Place } from './types'
 
@@ -67,7 +68,7 @@ const walkReason = (p: Place, limit: number): Reason => {
   return { ok: w <= limit, text: `모란역에서 걸어서 ${w}분이에요` }
 }
 
-const statusOf = (p: Place, now: SeoulTime) => (p.openHours ? getOpenStatus(p.openHours, now, p.lastOrder) : null)
+const statusOf = (p: Place, now: SeoulTime) => placeStatus(p, now)
 /** 지금 주문할 수 있는 곳. 라스트오더가 지났으면 열려 있어도 뺀다. */
 const isOpen = (p: Place, now: SeoulTime) => canOrder(statusOf(p, now))
 /** 주문할 시간이 30분도 안 남은 곳. 가는 동안 끝날 수 있어 다른 곳을 다 보여 준 뒤에 추천한다. */

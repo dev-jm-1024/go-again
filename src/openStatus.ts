@@ -27,17 +27,34 @@ export interface OpenStatus {
 /** 지금 가서 주문할 수 있는 상태인지 */
 export const canOrder = (s: OpenStatus | null): boolean => s?.state === 'open' || s?.state === 'soon'
 
-/** 서울 기준 요일(0=일)과 0시부터 지난 분 */
+/** 서울 기준 날짜('YYYY-MM-DD'), 요일(0=일), 0시부터 지난 분 */
 export interface SeoulTime {
+  date: string
   day: number
   minutes: number
 }
+
+/**
+ * 날짜별 영업시간. offset은 오늘에서 며칠 떨어진 날인지(어제 -1, 오늘 0, 내일 1 … 7).
+ * 요일만 보는 곳은 weekSchedule, 공휴일·쉬는 날까지 보는 곳은 placeStatus.ts의 placeSchedule을 쓴다.
+ */
+export interface Schedule {
+  hours: (offset: number) => DayHours
+  /** 그날의 라스트오더. 모르면 '' */
+  lastOrder: (offset: number) => string
+}
+
+/** 요일만 보는 영업시간 */
+export const weekSchedule = (week: WeekHours, { day }: Pick<SeoulTime, 'day'>, lastOrder?: WeekLastOrder): Schedule => ({
+  hours: (offset) => week[(day + offset + 7) % 7],
+  lastOrder: (offset) => lastOrder?.[(day + offset + 7) % 7] ?? '',
+})
 
 const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토']
 const DAY = 24 * 60
 
 const toMinutes = (hm: string) => {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hm.trim())
+  const m = /^(\d{1,2}):([0-5]\d)$/.exec(hm.trim())
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN
 }
 
@@ -56,9 +73,9 @@ const fmt = (min: number) => {
 }
 
 /** 다음에 여는 날과 시각. 7일 안에 없으면 null. 모르는 날을 만나면 그날은 확인해 보라고 한다. */
-function nextOpening(week: WeekHours, day: number): string | null {
+function nextOpening(schedule: Schedule, day: number): string | null {
   for (let i = 1; i <= 7; i++) {
-    const ranges = parseDay(week[(day + i) % 7])
+    const ranges = parseDay(schedule.hours(i))
     const when = i === 1 ? '내일' : `${DAY_NAMES[(day + i) % 7]}요일`
     if (ranges === null) return `${when} 영업시간은 네이버 지도에서 확인해 주세요`
     if (ranges.length > 0) {
@@ -86,16 +103,16 @@ function duringOpen(now: number, end: number, beforeBreak: boolean, lastOrder: n
   return { state: 'soon', label: '곧 닫아요', detail: beforeBreak ? `${fmt(end)}부터 브레이크타임` : closeAt, leftMin }
 }
 
-export function getOpenStatus(week: WeekHours, { day, minutes }: SeoulTime, lastOrder?: WeekLastOrder): OpenStatus | null {
+export function getOpenStatus(schedule: Schedule, { day, minutes }: Pick<SeoulTime, 'day' | 'minutes'>): OpenStatus | null {
   // 어제 자정을 넘겨 이어지는 영업
-  const yesterday = parseDay(week[(day + 6) % 7])
+  const yesterday = parseDay(schedule.hours(-1))
   const overnight = yesterday?.find(([, end]) => end > DAY && minutes < end - DAY)
-  if (overnight) return duringOpen(minutes + DAY, overnight[1], false, toMinutes(lastOrder?.[(day + 6) % 7] ?? ''))
+  if (overnight) return duringOpen(minutes + DAY, overnight[1], false, toMinutes(schedule.lastOrder(-1)))
 
-  const today = parseDay(week[day])
+  const today = parseDay(schedule.hours(0))
   if (today === null) return null
   if (today.length === 0) {
-    const next = nextOpening(week, day)
+    const next = nextOpening(schedule, day)
     return { state: 'closed', label: '오늘 휴무', detail: next ?? undefined }
   }
 
@@ -107,14 +124,14 @@ export function getOpenStatus(week: WeekHours, { day, minutes }: SeoulTime, last
         : { state: 'break', label: '브레이크타임', detail: `${fmt(start)}에 다시 열어요` }
     }
     if (minutes < end) {
-      if (start === 0 && end === DAY && parseDay(week[(day + 1) % 7])?.[0]?.[0] === 0) {
+      if (start === 0 && end === DAY && parseDay(schedule.hours(1))?.[0]?.[0] === 0) {
         return { state: 'open', label: '영업 중', detail: '24시간 영업' }
       }
       const isLast = i === today.length - 1
-      return duringOpen(minutes, end, !isLast, isLast ? toMinutes(lastOrder?.[day] ?? '') : NaN)
+      return duringOpen(minutes, end, !isLast, isLast ? toMinutes(schedule.lastOrder(0)) : NaN)
     }
   }
-  const next = nextOpening(week, day)
+  const next = nextOpening(schedule, day)
   return { state: 'closed', label: '영업 끝', detail: next ?? undefined }
 }
 
@@ -123,8 +140,8 @@ export function getOpenStatus(week: WeekHours, { day, minutes }: SeoulTime, last
  * 브레이크타임은 넣지 않는다(목록이 길어지므로. 그 시간에는 상태가 "브레이크타임"으로 보인다).
  * 오늘 영업시간을 모르면 null(데이터의 hoursSummary를 쓴다).
  */
-export function todayHours(week: WeekHours, { day }: SeoulTime): string | null {
-  const today = parseDay(week[day])
+export function todayHours(schedule: Schedule): string | null {
+  const today = parseDay(schedule.hours(0))
   if (today === null) return null
   if (today.length === 0) return '오늘 휴무'
   const start = today[0][0]
@@ -135,6 +152,9 @@ export function todayHours(week: WeekHours, { day }: SeoulTime): string | null {
 
 const seoulFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
   weekday: 'short',
   hour: '2-digit',
   minute: '2-digit',
@@ -145,5 +165,13 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** 보는 사람이 어디에 있든 서울 시각으로 계산한다 */
 export function toSeoulTime(date: Date): SeoulTime {
   const parts = Object.fromEntries(seoulFormat.formatToParts(date).map((p) => [p.type, p.value]))
-  return { day: WEEKDAYS.indexOf(parts.weekday), minutes: Number(parts.hour) * 60 + Number(parts.minute) }
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    day: WEEKDAYS.indexOf(parts.weekday),
+    minutes: Number(parts.hour) * 60 + Number(parts.minute),
+  }
 }
+
+/** 'YYYY-MM-DD'에서 n일 뒤(음수면 앞) 날짜 */
+export const addDays = (date: string, n: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY * 60_000).toISOString().slice(0, 10)

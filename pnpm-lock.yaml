@@ -175,6 +175,9 @@ importers:
 
   .:
     dependencies:
+      '@hyunbinseo/holidays-kr':
+        specifier: 5.2027.2
+        version: 5.2027.2
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -211,6 +214,10 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
 
 packages:
+
+  '@hyunbinseo/holidays-kr@5.2027.2':
+    resolution: {integrity: sha512-woNzPkDU1YGlSt0o/Kigd6iuiS+SNTq49+UhFFuVGTDLiUIBWwuIFvQKRS8l+cmJvX9yX55yjBrH2J6GN2lOYg==}
+    engines: {node: '>=18'}
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -932,6 +939,8 @@ packages:
     hasBin: true
 
 snapshots:
+
+  '@hyunbinseo/holidays-kr@5.2027.2': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 

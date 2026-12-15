@@ -6,7 +6,8 @@ import { KIND_QUESTION } from '../kinds'
 import { PlaceSheet } from '../components/PlaceSheet'
 import { PlaceTile } from '../components/PlaceTile'
 import { useNow } from '../hooks/useNow'
-import { getOpenStatus, toSeoulTime } from '../openStatus'
+import { toSeoulTime } from '../openStatus'
+import { placeStatus } from '../placeStatus'
 import { publicPath } from '../publicPath'
 import { pickPlace, reactionFor, reasonsFor, remainingQuestions, type Answer, type Option, type Pick } from '../recommend'
 import { KINDS, type Audience, type Kind } from '../types'
@@ -156,7 +157,7 @@ export function RecommendPage() {
 
   // 질문을 마치고 처음 보여 주는 카드만 말풍선 뒤에 올라온다. "다른 곳 보기"는 바로 바뀐다.
   const firstShow = !!pick && pick.seen.length === 1 && !pick.restarted
-  const status = pick?.place.openHours ? getOpenStatus(pick.place.openHours, now, pick.place.lastOrder) : null
+  const status = pick ? placeStatus(pick.place, now) : null
   // 카드 아래 안내. 조건이 일부만 맞는 곳이면 그렇다고 알려 준다(체크 색만으로는 알아채기 어렵다).
   const notes = !pick
     ? []

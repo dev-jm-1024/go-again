@@ -96,6 +96,22 @@ describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
     p.openHours.forEach((day) => expect(() => parseStrict(day)).not.toThrow())
   })
 
+  test('closedDates는 실제로 있는 날짜(MM-DD)이고 openHours가 있을 때만 쓴다', () => {
+    if (p.closedDates === undefined) return
+    expect(p.openHours, 'closedDates만 있고 openHours가 없어요').toBeDefined()
+    for (const md of p.closedDates) {
+      expect(md).toMatch(/^\d{2}-\d{2}$/)
+      // 윤년(2028)에 맞춰 보면 02-29도 받는다
+      expect(new Date(`2028-${md}T00:00:00Z`).toISOString().slice(5, 10), `없는 날짜예요: ${md}`).toBe(md)
+    }
+  })
+
+  test('holidayHours는 openHours 하루치와 형식이 같고 openHours가 있을 때만 쓴다', () => {
+    if (p.holidayHours === undefined) return
+    expect(p.openHours, 'holidayHours만 있고 openHours가 없어요').toBeDefined()
+    expect(() => parseStrict(p.holidayHours!)).not.toThrow()
+  })
+
   test('lastOrder는 openHours가 있을 때만, 그날 마지막 영업 시간대 안에 있다', () => {
     if (p.lastOrder === undefined) return
     expect(p.openHours, 'lastOrder만 있고 openHours가 없어요').toBeDefined()
