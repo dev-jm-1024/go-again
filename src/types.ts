@@ -1,4 +1,4 @@
-import type { WeekHours, WeekLastOrder } from './openStatus'
+import type { DayHours, WeekHours, WeekLastOrder } from './openStatus'
 
 /** 누구와 가기 좋은 곳인지. 화면의 두 구역이 된다. */
 export type Audience = 'solo' | 'friends'
@@ -36,6 +36,17 @@ export interface Place {
   openHours?: WeekHours
   /** 요일별 라스트오더 [일~토]. 지나면 "주문 마감"으로 보이고 추천에서 빠진다. 확인된 곳만 적는다. */
   lastOrder?: WeekLastOrder
+  /**
+   * 매년 같은 날 쉬는 날. 'MM-DD'. 예: ['01-01']. 요일·공휴일 영업시간보다 먼저 본다.
+   * 날짜가 정해진 임시휴무(올해만)는 적지 않는다.
+   */
+  closedDates?: string[]
+  /**
+   * 공휴일 영업시간(openHours 하루치와 같은 형식, ''면 휴무). 공휴일에는 요일 대신 이것을 쓴다.
+   * 가게가 공휴일 영업을 밝힌 곳만 적는다. 없으면 공휴일에도 요일 영업시간을 쓴다.
+   * 공휴일에는 라스트오더를 모르는 것으로 본다.
+   */
+  holidayHours?: DayHours
   /** 가게 대표번호. 예: '0507-1420-0464'. 010 번호는 싣지 않는다. 없으면 화면에서 전화 줄을 숨긴다. */
   phone?: string
   /**

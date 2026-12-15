@@ -6,9 +6,10 @@ import { KIND_QUESTION } from '../kinds'
 import { PlaceSheet } from '../components/PlaceSheet'
 import { PlaceTile } from '../components/PlaceTile'
 import { useNow } from '../hooks/useNow'
-import { getOpenStatus, toSeoulTime } from '../openStatus'
+import { toSeoulTime } from '../openStatus'
+import { placeStatus } from '../placeStatus'
 import { publicPath } from '../publicPath'
-import { pickPlace, reactionFor, reasonsFor, remainingQuestions, type Answer, type Option, type Pick } from '../recommend'
+import { pickPlace, reactionFor, reasonsFor, remainingQuestions, toFixedTab, type Answer, type Option, type Pick } from '../recommend'
 import { KINDS, type Audience, type Kind } from '../types'
 
 
@@ -30,14 +31,14 @@ const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` })
 
 /**
  * 추천 채팅. /recommend?tab=solo|friends&kind=식당|카페
- * 보통 목록의 시트에서 식당·카페를 고르고 들어온다. kind 없이 주소로 바로 오면 채팅에서 먼저 묻는다.
+ * 목록에서 들어오면 tab만 정해져 있고, 식당·카페는 채팅의 첫 질문으로 묻는다(목록에서 보던 종류는 표시만 한다).
  * 질문과 고르는 방법은 recommend.ts.
  */
 export function RecommendPage() {
   const [params, setParams] = useSearchParams()
   const tab = toAudience(params.get('tab'))
-  // 목록의 탭에서 들어왔으면 "누구랑"을 묻지 않고 그 탭을 따른다. 주소로 바로 오면(tab 없음) 묻는다.
-  const fixedTab = params.has('tab') ? tab : null
+  // 목록의 탭에서 들어왔으면 "누구랑"을 묻지 않고 그 탭을 따른다. tab이 없거나 틀린 값이면 묻는다.
+  const fixedTab = toFixedTab(params.get('tab'))
   const kind = toKind(params.get('kind'))
   const navigate = useNavigate()
   const location = useLocation()
@@ -92,14 +93,25 @@ export function RecommendPage() {
   useEffect(() => {
     if (!moved || !done) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const timer = window.setTimeout(() => {
+    const focusResult = () => {
       const tail = tailRef.current
       if (!tail) return
       tail.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
-      // 키보드로 고르는 사람이 바로 다음 답을 고를 수 있게 첫 버튼에 초점을 둔다
+      // 결과가 나오면 키보드로 쓰는 사람이 바로 누를 수 있게 결과의 첫 버튼에 초점을 둔다
       tail.querySelector('button')?.focus({ preventScroll: true })
+    }
+    let closing: HTMLDialogElement | null = null
+    const timer = window.setTimeout(() => {
+      // 선택 카드 시트(모달)가 아직 닫히는 중이면 뒤 페이지에 초점을 둘 수 없다. 다 닫힌 뒤에 옮긴다.
+      // (움직임 줄이기에서는 이 타이머가 바로 울려서 자주 생긴다)
+      closing = document.querySelector<HTMLDialogElement>('dialog[open]')
+      if (closing) closing.addEventListener('close', focusResult, { once: true })
+      else focusResult()
     }, reduce ? 0 : nextDelay + STEP)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      closing?.removeEventListener('close', focusResult)
+    }
   }, [moved, done, nextDelay])
 
   // 앱 안에서 왔으면 이전 페이지로, 주소로 바로 들어왔으면 목록으로.
@@ -156,7 +168,7 @@ export function RecommendPage() {
 
   // 질문을 마치고 처음 보여 주는 카드만 말풍선 뒤에 올라온다. "다른 곳 보기"는 바로 바뀐다.
   const firstShow = !!pick && pick.seen.length === 1 && !pick.restarted
-  const status = pick?.place.openHours ? getOpenStatus(pick.place.openHours, now, pick.place.lastOrder) : null
+  const status = pick ? placeStatus(pick.place, now) : null
   // 카드 아래 안내. 조건이 일부만 맞는 곳이면 그렇다고 알려 준다(체크 색만으로는 알아채기 어렵다).
   const notes = !pick
     ? []

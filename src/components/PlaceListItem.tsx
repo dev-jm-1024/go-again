@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent } from 'react'
 import { buildRouteLink, detectMobilePlatform, watchIosFallback } from '../naverMap'
-import { getOpenStatus, todayHours, type SeoulTime } from '../openStatus'
+import type { SeoulTime } from '../openStatus'
+import { placeStatus, placeTodayHours } from '../placeStatus'
 import type { Place } from '../types'
 import { PlaceTile } from './PlaceTile'
 
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
-  const status = place.openHours ? getOpenStatus(place.openHours, now, place.lastOrder) : null
+  const status = placeStatus(place, now)
   // 휴대폰이고 좌표가 있을 때만 밀어서 길찾기를 쓸 수 있다
   const route = opensSheet ? buildRouteLink(place, platform, window.location.origin) : null
 
@@ -134,7 +135,7 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
           <span className="row-name">{place.listName ?? place.name}</span>
           <span className="row-sub">
             {/* 요일마다 시간이 달라 요약과 오늘 상태가 어긋나 보이지 않게, 오늘 영업시간을 보여 준다 */}
-            {place.category} · {(place.openHours && todayHours(place.openHours, now)) ?? place.hoursSummary}
+            {place.category} · {placeTodayHours(place, now) ?? place.hoursSummary}
           </span>
         </span>
         {status && (

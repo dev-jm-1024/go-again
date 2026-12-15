@@ -1,6 +1,7 @@
 import { inTab } from './audience'
 import { places } from './data/places'
-import { canOrder, getOpenStatus, type SeoulTime } from './openStatus'
+import { canOrder, type SeoulTime } from './openStatus'
+import { placeStatus } from './placeStatus'
 import { stationOf } from './station'
 import type { Audience, Kind, Place } from './types'
 
@@ -67,10 +68,10 @@ const walkReason = (p: Place, limit: number): Reason => {
   return { ok: w <= limit, text: `모란역에서 걸어서 ${w}분이에요` }
 }
 
-const statusOf = (p: Place, now: SeoulTime) => (p.openHours ? getOpenStatus(p.openHours, now, p.lastOrder) : null)
+const statusOf = (p: Place, now: SeoulTime) => placeStatus(p, now)
 /** 지금 주문할 수 있는 곳. 라스트오더가 지났으면 열려 있어도 뺀다. */
 const isOpen = (p: Place, now: SeoulTime) => canOrder(statusOf(p, now))
-/** 주문할 시간이 30분도 안 남은 곳. 가는 동안 끝날 수 있어 다른 곳을 다 보여 준 뒤에 추천한다. */
+/** 주문할 시간이 30분도 안 남은 곳. 가는 동안 끝날 수 있어, 맞는 조건 수가 같은 곳들 중에서는 뒤로 미룬다. */
 const isLate = (p: Place, now: SeoulTime) => (statusOf(p, now)?.leftMin ?? Infinity) < 30
 
 // ── 식당 ──
@@ -210,6 +211,9 @@ export const QUESTIONS: Record<Kind, Question[]> = { 식당: MEAL_QUESTIONS, 카
  */
 export type FixedTab = Audience | null
 
+/** 주소의 tab 값. solo·friends가 아니면(없거나 틀리면) 정해지지 않은 것으로 보고 "누구랑"을 묻는다. */
+export const toFixedTab = (value: string | null): FixedTab => (value === 'solo' || value === 'friends' ? value : null)
+
 /** 지금까지 받은 답으로 남은 질문들. 건너뛰기로 한 질문은 뺀다. */
 export function remainingQuestions(kind: Kind, answers: Answer[], fixedTab: FixedTab): Question[] {
   const skipped = new Set(answers.flatMap((a) => a.option.skip ?? []))
@@ -233,13 +237,15 @@ const score = (p: Place, answers: Answer[]) => answers.reduce((sum, a) => sum + 
 export function reactionFor(kind: Kind, answers: Answer[], option: Option, now: SeoulTime, fixedTab: FixedTab): string | null {
   if (option.say) return option.say
   if (!option.noun) return null
-  const all = [...answers]
-  const { source, fromOpen } = candidates(kind, all, now, fixedTab)
-  // 지금까지 고른 조건(점수 조건 포함)이 모두 맞는 곳
-  const n = source.filter((p) => all.every((a) => !a.option.score || a.option.score(p) > 0)).length
+  const { source, fromOpen } = candidates(kind, answers, now, fixedTab)
+  // 문구에 이름이 나오는 조건(noun)만 센다. "잠깐 들르기"의 거리처럼 말하지 않은 조건으로 줄이면 숫자가 문구와 어긋난다.
+  const matches = (p: Place, o: Option) => !o.score || o.score(p) > 0
+  const earlier = answers.map((a) => a.option).filter((o) => o !== option && o.noun)
+  // 앞 조건에서 이미 0곳이었으면 "그중"으로 좁히지 않고 이번 조건만 센다(0곳 안에서 세면 계속 0이다)
+  const narrowed = earlier.length > 0 && source.some((p) => earlier.every((o) => matches(p, o)))
+  const counted = narrowed ? [...earlier, option] : [option]
+  const n = source.filter((p) => counted.every((o) => matches(p, o))).length
   const noun = eunNeun(option.noun)
-  // 앞에서 이미 개수를 말했으면 "그중"으로 이어 간다(앞 조건 안에서 센 숫자라서)
-  const narrowed = answers.some((a) => a.option !== option && a.option.noun)
   const lead = narrowed ? '그중 ' : ''
   if (fromOpen) return n > 0 ? `${lead}지금 연 ${noun} ${n}곳이에요.` : `${lead}지금 연 ${noun} 없어요. 비슷한 곳으로 찾아볼게요.`
   // 문 닫은 곳뿐이라는 말은 처음 한 번만 한다
@@ -273,6 +279,8 @@ export interface Pick {
 export function pickPlace(kind: Kind, answers: Answer[], now: SeoulTime, fixedTab: FixedTab, seen: string[] = []): Pick | null {
   const { source, fromOpen } = candidates(kind, answers, now, fixedTab)
   if (source.length === 0) return null
+  // 보는 사이 문을 닫는 등 후보에서 빠진 곳은 "본 곳"에서 뺀다(그래야 "다 봤어요"를 너무 일찍 말하지 않는다)
+  seen = seen.filter((id) => source.some((p) => p.id === id))
 
   let rest = source.filter((p) => !seen.includes(p.id))
   let restarted = false

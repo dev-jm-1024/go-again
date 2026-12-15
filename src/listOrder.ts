@@ -1,4 +1,5 @@
-import { canOrder, getOpenStatus, type SeoulTime } from './openStatus'
+import { canOrder, type SeoulTime } from './openStatus'
+import { placeStatus } from './placeStatus'
 import type { Place } from './types'
 
 const nameCollator = new Intl.Collator('ko')
@@ -11,7 +12,7 @@ export const displayName = (p: Place) => p.listName ?? p.name
  * 각 묶음 안에서는 목록에 보이는 이름의 가나다순.
  */
 export function sortForList(list: Place[], now: SeoulTime): Place[] {
-  const open = (p: Place) => canOrder(p.openHours ? getOpenStatus(p.openHours, now, p.lastOrder) : null)
+  const open = (p: Place) => canOrder(placeStatus(p, now))
   return list
     .map((place) => ({ place, open: open(place) }))
     .sort((a, b) => Number(b.open) - Number(a.open) || nameCollator.compare(displayName(a.place), displayName(b.place)))
