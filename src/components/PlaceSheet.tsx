@@ -1,4 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from 'react'
+import { useBackdropClose } from '../hooks/useBackdropClose'
 import { useSheetDialog } from '../hooks/useSheetDialog'
 import type { Place } from '../types'
 import { NaverMapActions } from './NaverMapActions'
@@ -29,6 +30,7 @@ const SWIPE_DISTANCE = 60
 export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hint, onHintEnd, dir }: Props) {
   // 브라우저는 첫 버튼(이전)에 초점을 두는데, 제목에 두어야 화면 낭독기가 가게 이름부터 읽는다
   const ref = useSheetDialog(open, 'sheet-title')
+  const backdrop = useBackdropClose(onClose)
   const bodyRef = useRef<HTMLDivElement>(null)
   const canMove = !!position && position.total > 1
   const contentRef = useRef<HTMLDivElement>(null)
@@ -43,7 +45,8 @@ export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hin
 
   // 손가락으로 좌우로 밀기. 세로 스크롤은 브라우저에 맡긴다(touch-action: pan-y).
   const onPointerDown = (e: PointerEvent) => {
-    if (!canMove || e.pointerType === 'mouse') return
+    // 이미 밀고 있으면 두 번째 손가락은 무시한다(덮어쓰면 첫 손가락을 뗄 때 제자리로 돌아오지 않는다)
+    if (!canMove || e.pointerType === 'mouse' || drag.current) return
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, dx: 0 }
   }
   const onPointerMove = (e: PointerEvent) => {
@@ -103,10 +106,7 @@ export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hin
         if (e.key === 'ArrowRight') onNext()
         else if (e.key === 'ArrowLeft') onPrev()
       }}
-      onClick={(e) => {
-        // 시트 바깥(어두운 바탕)을 누르면 닫는다
-        if (e.target === e.currentTarget) onClose()
-      }}
+      {...backdrop}
     >
       {place && (
         <div className="sheet-body" ref={bodyRef}>

@@ -1,3 +1,4 @@
+import { useBackdropClose } from '../hooks/useBackdropClose'
 import { useSheetDialog } from '../hooks/useSheetDialog'
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 /** 메인 화면 "지역" 버튼의 안내. 다른 지역은 아직 없어서 준비 중이라고만 알린다. */
 export function RegionSheet({ open, onClose }: Props) {
   const ref = useSheetDialog(open, 'region-title')
+  const backdrop = useBackdropClose(onClose)
 
   return (
     <dialog
@@ -21,10 +23,7 @@ export function RegionSheet({ open, onClose }: Props) {
         e.preventDefault()
         onClose()
       }}
-      onClick={(e) => {
-        // 시트 바깥(어두운 바탕)을 누르면 닫는다
-        if (e.target === e.currentTarget) onClose()
-      }}
+      {...backdrop}
     >
       <div className="sheet-body">
         <div className="sheet-handle" aria-hidden="true" />

@@ -37,6 +37,8 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
   const dragged = useRef(false)
 
   const onPointerDown = (e: PointerEvent) => {
+    // 이미 밀고 있으면 두 번째 손가락은 무시한다(덮어쓰면 첫 손가락을 뗄 때 줄이 제자리로 돌아오지 않는다)
+    if (drag.current) return
     dragged.current = false
     if (!route || e.pointerType === 'mouse') return
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, offset: swiped ? ACTION_WIDTH : 0 }
@@ -67,6 +69,8 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
     if (!d || d.id !== e.pointerId) return
     drag.current = null
     if (d.axis !== 'x' || !row) return
+    // 민 직후에 오는 click만 막는다. 손가락으로 밀면 click이 오지 않으므로, 그대로 두면 다음 Enter가 먹힌다.
+    window.setTimeout(() => (dragged.current = false))
     // 인라인 값을 지우면 CSS(data-swiped)가 정한 자리로 부드럽게 간다
     row.style.transition = ''
     row.style.transform = ''
