@@ -114,7 +114,7 @@ describe('getOpenStatus: 24시간', () => {
   })
   test('다음 날 쉬면 자정에 닫는다고 말한다', () => {
     const w = week('00:00-24:00', { [TUE]: '' })
-    expect(status(w, MON, '23:30')).toEqual({ state: 'soon', label: '곧 닫아요', detail: '24:00에 닫아요', leftMin: 30 })
+    expect(status(w, MON, '23:30')).toEqual({ state: 'soon', label: '곧 닫아요', detail: '자정에 닫아요', leftMin: 30 })
     expect(status(w, TUE, '12:00')).toEqual({ state: 'closed', label: '오늘 휴무', detail: '내일 00:00에 열어요' })
   })
 })
@@ -127,6 +127,13 @@ describe('getOpenStatus: 휴무·모름·형식 오류', () => {
   test('이틀 이상 쉬면 요일로 말한다', () => {
     const w = week('11:00-21:00', { [MON]: '', [TUE]: '' })
     expect(status(w, SUN, '22:00')).toEqual({ state: 'closed', label: '영업 끝', detail: '수요일 11:00에 열어요' })
+  })
+  test('일주일 뒤 같은 요일에 열면 "다음 주"라고 한다', () => {
+    const w = week('', { [MON]: '11:00-15:00' })
+    expect(status(w, MON, '16:00')).toEqual({ state: 'closed', label: '영업 끝', detail: '다음 주 월요일 11:00에 열어요' })
+  })
+  test('자정에 닫으면 "자정에 닫아요"', () => {
+    expect(status(every('16:00-24:00'), MON, '23:30')).toMatchObject({ detail: '자정에 닫아요' })
   })
   test('다음 날을 모르면 확인해 보라고 한다', () => {
     const w = week('11:00-21:00', { [TUE]: null })
@@ -152,6 +159,7 @@ describe('todayHours', () => {
     ['브레이크타임은 넣지 않는다', every('11:00-15:00,17:00-21:00'), '오늘 11:00~21:00'],
     ['자정 넘김', every('11:00-25:00'), '오늘 11:00~01:00'],
     ['24시간', every('00:00-24:00'), '오늘 24시간'],
+    ['새벽과 낮에 따로 열면 24시간이 아니다', every('00:00-03:00,11:00-24:00'), '오늘 00:00~24:00'],
     ['휴무', every(''), '오늘 휴무'],
     ['모름', every(null), null],
   ])('%s', (_, w, expected) => {
