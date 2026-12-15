@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { toNaverMapHref } from '../naverMap'
+import { buildRouteLink, toNaverMapHref } from '../naverMap'
 import { QUESTIONS } from '../recommend'
 import { stationOf } from '../station'
 import { places } from './places'
@@ -72,7 +72,8 @@ describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
   test('전화번호는 가게 대표번호만 싣는다(010 금지)', () => {
     if (p.phone === undefined) return
     expect(p.phone).not.toMatch(/^010/)
-    expect(p.phone).toMatch(/^0\d{1,3}-\d{3,4}-\d{4}$/)
+    // 지역번호·0507 등(0으로 시작) 또는 1588 같은 전국 대표번호
+    expect(p.phone).toMatch(/^(0\d{1,3}-\d{3,4}-\d{4}|1\d{3}-\d{4})$/)
   })
 
   test('네이버 지도 링크는 버튼이 나오는 주소다', () => {
@@ -80,14 +81,11 @@ describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
     expect(toNaverMapHref(p.naverMapUrl)).not.toBeNull()
   })
 
-  test('좌표가 네이버 지도 앱이 받는 범위 안에 있다', () => {
+  test('좌표가 있으면 휴대폰에서 길찾기 버튼이 나온다', () => {
     if (p.location === undefined) return
-    const { lat, lng } = p.location
-    // naverMap.ts의 isValidLocation과 같은 범위(네이버 지도 URL Scheme 공식 문서)
-    expect(lat).toBeGreaterThanOrEqual(31.43)
-    expect(lat).toBeLessThanOrEqual(44.35)
-    expect(lng).toBeGreaterThanOrEqual(122.37)
-    expect(lng).toBeLessThanOrEqual(132.0)
+    // 범위를 여기 따로 적지 않고 실제로 버튼을 만드는 함수로 본다
+    expect(buildRouteLink(p, 'ios', 'test'), '좌표가 네이버 지도 앱이 받는 범위 밖이에요').not.toBeNull()
+    expect(buildRouteLink(p, 'android', 'test')).not.toBeNull()
   })
 
   test('openHours가 7일치이고 형식이 맞다', () => {

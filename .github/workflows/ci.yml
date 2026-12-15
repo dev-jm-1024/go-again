@@ -33,4 +33,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test
+      # 배포와 같이 하위 경로로 빌드해서 경로 문제를 PR에서 잡는다
       - run: pnpm build
+        env:
+          BASE_PATH: /go-again/
