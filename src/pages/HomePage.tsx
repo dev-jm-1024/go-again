@@ -113,6 +113,10 @@ export function HomePage() {
       setSheetOpen(true)
     } else if (id !== detail?.id) {
       transition(() => setSelectedId(id))
+    } else {
+      // 맨 위 장소(selectedId가 null이라 기본으로 보이던 곳)를 눌렀어도 고른 것으로 저장한다.
+      // 저장하지 않으면 영업 상태가 바뀌어 순서가 달라질 때 카드가 새 맨 위 장소로 저절로 바뀐다.
+      setSelectedId(id)
     }
   }
 
