@@ -9,6 +9,7 @@ import { PlaceSheet } from '../components/PlaceSheet'
 import { RegionSheet } from '../components/RegionSheet'
 import { ScrollTopButton } from '../components/ScrollTopButton'
 import { places } from '../data/places'
+import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
 import { toSeoulTime } from '../openStatus'
@@ -21,7 +22,6 @@ import type { RecommendLocationState } from './RecommendPage'
 
 const NARROW = '(max-width: 899px)'
 const hasPlaceholder = places.some((p) => p.placeholder)
-const firstOf = (audience: Audience) => places.find((p) => inTab(p, audience))?.id ?? null
 
 /**
  * 목록·상세 카드가 바뀔 때 View Transitions로 전환한다.
@@ -49,8 +49,8 @@ export function HomePage() {
   const navigate = useNavigate()
   const narrow = useMediaQuery(NARROW)
   const now = toSeoulTime(useNow())
-  // 넓은 화면: 오른쪽 카드에 보일 장소
-  const [selectedId, setSelectedId] = useState<string | null>(() => firstOf(tab))
+  // 넓은 화면: 오른쪽 카드에 보일 장소. null이면 목록 맨 위 장소.
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   // 좁은 화면: 시트에 보일 장소와 열림 여부. 닫히는 동안 내용이 남도록 둘을 나눈다.
   const [sheetId, setSheetId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -77,7 +77,11 @@ export function HomePage() {
     }
   }, [swipedId])
 
-  const filtered = places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind))
+  // 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순(listOrder.ts)
+  const filtered = sortForList(
+    places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind)),
+    now,
+  )
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
   const groups = groupByStation(filtered)
   const visible = groups.flatMap((g) => g.places)
@@ -90,7 +94,7 @@ export function HomePage() {
     setSwipedId(null)
     transition(() => {
       setTab(next)
-      setSelectedId(firstOf(next))
+      setSelectedId(null)
     }, dir)
   }
 
