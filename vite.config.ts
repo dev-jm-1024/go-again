@@ -26,15 +26,13 @@ function socialUrls(): Plugin {
 
 /** GitHub Pages는 모르는 주소에 404.html을 보여 준다. index.html과 같게 두어 /recommend 같은 주소로 바로 들어와도 앱이 뜨게 한다. */
 function spaFallback(): Plugin {
-  let outDir = 'dist'
   return {
     name: 'spa-fallback',
     apply: 'build',
-    configResolved(config) {
-      outDir = resolve(config.root, config.build.outDir)
-    },
-    closeBundle() {
-      copyFileSync(resolve(outDir, 'index.html'), resolve(outDir, '404.html'))
+    // 파일을 다 쓴 뒤에만 불린다. 빌드가 실패하면 불리지 않아 원래 에러가 그대로 보인다.
+    writeBundle(options) {
+      const dir = options.dir ?? 'dist'
+      copyFileSync(resolve(dir, 'index.html'), resolve(dir, '404.html'))
     },
   }
 }
