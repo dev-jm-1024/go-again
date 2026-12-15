@@ -40,7 +40,9 @@ jobs:
 
       - run: pnpm lint
       - run: pnpm test
-      - run: pnpm audit --prod
+      # 보안 공지 하나로 가게 정보 배포까지 막지 않는다. 경고만 남기고, 막는 검사는 audit.yml이 매주 한다.
+      - name: pnpm audit --prod (막지 않음)
+        run: pnpm audit --prod || echo "::warning title=pnpm audit::운영 의존성에 보안 공지가 있어요. audit.yml 결과를 확인해 주세요."
 
       - run: pnpm build
         env:
