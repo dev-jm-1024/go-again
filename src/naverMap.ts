@@ -12,6 +12,8 @@ export function toNaverMapHref(url: string | undefined): string | null {
   try {
     const parsed = new URL(url)
     if (parsed.protocol !== 'https:' || !NAVER_MAP_HOSTS.has(parsed.hostname)) return null
+    // 사용자명·비밀번호·포트가 붙은 주소는 받지 않는다(예: https://a:b@map.naver.com:444/…)
+    if (parsed.username || parsed.password || parsed.port) return null
     return parsed.href
   } catch {
     return null
@@ -80,25 +82,31 @@ export function buildRouteLink(place: Place, platform: MobilePlatform | null, ap
   return { href: `nmap://route/walk?${params}`, fallback: placePage ?? APP_STORE_URL }
 }
 
+/** 앱이 열렸는지 기다리는 시간(ms). Safari의 "네이버 지도에서 열까요?" 확인 창을 누를 시간을 준다. */
+export const IOS_FALLBACK_DELAY = 2500
+
+let stopWatching: (() => void) | null = null
+
 /**
- * iOS: nmap:// 로 앱을 열고, 1.5초 뒤에도 이 페이지가 보이면(앱이 안 열렸으면) fallback으로 보낸다.
- * 앱이 열려 페이지가 가려지면 타이머를 취소한다.
+ * iOS: nmap:// 로 앱을 열고, 잠시 뒤에도 이 페이지가 보이면(앱이 안 열렸으면) fallback으로 보낸다.
+ * 앱이 열려 페이지가 가려지면 취소한다. 다시 누르면 앞의 기다림은 취소하고 새로 기다린다(타이머가 겹치지 않게).
  */
 export function watchIosFallback(fallback: string) {
+  stopWatching?.()
   const timer = window.setTimeout(() => {
     cleanup()
     if (document.visibilityState === 'visible') window.location.href = fallback
-  }, 1500)
+  }, IOS_FALLBACK_DELAY)
   const cancel = () => {
-    if (document.visibilityState === 'hidden') {
-      window.clearTimeout(timer)
-      cleanup()
-    }
+    if (document.visibilityState === 'hidden') cleanup()
   }
   const cleanup = () => {
+    window.clearTimeout(timer)
     document.removeEventListener('visibilitychange', cancel)
     window.removeEventListener('pagehide', cancel)
+    if (stopWatching === cleanup) stopWatching = null
   }
   document.addEventListener('visibilitychange', cancel)
   window.addEventListener('pagehide', cancel)
+  stopWatching = cleanup
 }
