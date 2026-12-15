@@ -124,7 +124,8 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
         className="row"
         data-peek={(peek && !!route) || undefined}
         aria-haspopup={opensSheet ? 'dialog' : undefined}
-        aria-pressed={opensSheet ? undefined : selected}
+        // 넓은 화면에서 오른쪽 카드에 보이는 줄. 다시 눌러도 꺼지지 않으므로 토글(aria-pressed)이 아니라 현재 항목으로 알린다.
+        aria-current={!opensSheet && selected ? 'true' : undefined}
         onClick={onClick}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

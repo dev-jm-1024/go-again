@@ -213,11 +213,10 @@ export function HomePage() {
             {visible.length > 0 ? (
               groups.map((g, gi) => (
               <Fragment key={g.station}>
-              {gi > 0 && (
-                <h2 className="list-group">
-                  {g.station} 근처 <span className="list-group-count">{g.places.length}곳</span>
-                </h2>
-              )}
+              {/* 기준 역 묶음은 목록 맨 위라 제목을 보이지 않게 두고, 화면 낭독기의 제목 목록에는 넣는다 */}
+              <h2 className={gi > 0 ? 'list-group' : 'visually-hidden'}>
+                {g.station} 근처 <span className="list-group-count">{g.places.length}곳</span>
+              </h2>
               <ul className="list">
                 {g.places.map((place) => {
                   const i = visible.indexOf(place)

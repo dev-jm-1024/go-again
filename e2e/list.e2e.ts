@@ -88,3 +88,37 @@ test('모르는 주소는 목록을 보여 준다', async ({ page }) => {
   await page.goto('no-such-page')
   await expect(page.locator('.list li').first()).toBeVisible()
 })
+
+test.describe('화면 낭독기용 구조', () => {
+  test.beforeEach(async ({ page }) => {
+    await freezeAt(page, '2026-12-15 12:00')
+    await page.goto('')
+  })
+
+  test('오른쪽 카드에 보이는 줄은 현재 항목(aria-current)이고, 토글로 알리지 않는다', async ({ page }) => {
+    await rowButton(page, 2).click()
+    await expect(rowButton(page, 2)).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator('button.row[aria-current]')).toHaveCount(1)
+    await expect(page.locator('button.row[aria-pressed]')).toHaveCount(0)
+  })
+
+  test('역 묶음마다 제목이 있다(기준 역 포함)', async ({ page }) => {
+    await page.getByRole('button', { name: /친구랑 가기/ }).click()
+    const headings = await page.getByRole('heading', { level: 2 }).allInnerTexts()
+    expect(headings.some((h) => h.startsWith('모란역 근처'))).toBe(true)
+    expect(headings.some((h) => h.startsWith('태평역 근처'))).toBe(true)
+  })
+
+  test('"종류" 그룹에는 거르기 버튼만 있고 "추천"은 밖에 있다', async ({ page }) => {
+    const group = page.getByRole('group', { name: '종류' })
+    await expect(group.getByRole('button')).toHaveText(['전체', '식당', '카페'])
+    await expect(page.getByRole('button', { name: '추천' })).toBeVisible()
+    await expect(group.getByRole('button', { name: '추천' })).toHaveCount(0)
+  })
+
+  test('새 창으로 열리는 바닥글 링크는 그렇다고 알린다', async ({ page }) => {
+    for (const link of await page.locator('footer a[target="_blank"]').all()) {
+      await expect(link).toHaveAccessibleName(/새 창/)
+    }
+  })
+})
