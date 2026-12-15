@@ -25,3 +25,7 @@ dist-ssr
 
 # 내부 문서(조사 원본, 인수인계, 위험 분석). 공개 저장소에 올리지 않는다.
 doc/
+
+# E2E 테스트 결과
+test-results
+playwright-report
