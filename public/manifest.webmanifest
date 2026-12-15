@@ -1,0 +1,15 @@
+{
+  "name": "모란 맛집",
+  "short_name": "모란 맛집",
+  "description": "성남 모란에서 혼자 가기 좋은 식당·카페와 친구랑 가기 좋은 곳을 적어 둔 개인 기록",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
