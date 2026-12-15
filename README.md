@@ -27,6 +27,7 @@ pnpm dev      # http://localhost:5173
 pnpm build    # 타입 검사 + 빌드
 pnpm lint
 pnpm test     # 테스트(가게 데이터 규칙 검사 포함)
+pnpm e2e      # 브라우저 테스트(처음 한 번: pnpm exec playwright install chromium)
 ```
 
 GitHub Pages처럼 하위 경로(`아이디.github.io/저장소/`)에 올릴 때는 경로를 넣어 빌드해요.
