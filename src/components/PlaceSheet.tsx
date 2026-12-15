@@ -45,8 +45,14 @@ export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hin
 
   // 손가락으로 좌우로 밀기. 세로 스크롤은 브라우저에 맡긴다(touch-action: pan-y).
   const onPointerDown = (e: PointerEvent) => {
-    // 이미 밀고 있으면 두 번째 손가락은 무시한다(덮어쓰면 첫 손가락을 뗄 때 제자리로 돌아오지 않는다)
-    if (!canMove || e.pointerType === 'mouse' || drag.current) return
+    // 두 번째 손가락이 닿으면 밀기가 아니다. 하던 밀기를 그만두고 제자리로 돌린다.
+    if (!e.isPrimary) {
+      if (drag.current) setOffset(0, true)
+      drag.current = null
+      return
+    }
+    // 새 제스처는 남은 상태를 덮어쓴다(손 뗀 신호를 놓쳤어도 밀기가 굳지 않게)
+    if (!canMove || e.pointerType === 'mouse') return
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, dx: 0 }
   }
   const onPointerMove = (e: PointerEvent) => {

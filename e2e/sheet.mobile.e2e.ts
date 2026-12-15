@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { freezeAt, row, rowButton, rows, skipHints, swipeIn } from './helpers.ts'
+import { freezeAt, row, rowButton, rows, skipHints, swipe, swipeIn } from './helpers.ts'
 
 /* 휴대폰 화면: 상세 시트와 줄 밀기 */
 
@@ -15,7 +15,7 @@ async function pointers(page: Page, selector: string, steps: [type: string, id: 
     selector,
     (el, steps) => {
       for (const [type, id, x, y] of steps) {
-        el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: x, clientY: y }))
+        el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id !== 2, clientX: x, clientY: y }))
       }
     },
     steps,
@@ -60,6 +60,23 @@ test.describe('시트', () => {
     await expect(title(page)).toHaveText(seen[2])
     await page.keyboard.press('Alt+ArrowLeft')
     await expect(title(page)).toHaveText(seen[2])
+  })
+
+  test('손을 뗀 신호를 놓쳐도 다음 밀기로 넘어간다', async ({ page }) => {
+    const box = (await page.locator('.sheet-content').boundingBox())!
+    const y = box.y + 80
+    const first = await title(page).innerText()
+    await pointers(page, '.sheet-content', [
+      ['pointerdown', 1, box.x + 250, y],
+      ['pointermove', 1, box.x + 240, y],
+    ])
+    await pointers(page, '.sheet-content', [
+      ['pointerdown', 7, box.x + 300, y],
+      ['pointermove', 7, box.x + 280, y],
+      ['pointermove', 7, box.x + 100, y],
+      ['pointerup', 7, box.x + 100, y],
+    ])
+    await expect(title(page)).not.toHaveText(first)
   })
 
   test('바깥(어두운 바탕)을 누르면 닫힌다', async ({ page }) => {
@@ -120,6 +137,30 @@ test.describe('줄 밀기', () => {
     await rowButton(page, 0).focus()
     await page.keyboard.press('Enter')
     await expect(sheet(page)).toBeVisible()
+  })
+
+  test('살짝(12px) 밀었다 놓으면 시트가 열리지 않는다', async ({ page }) => {
+    const box = (await page.locator('.list li').first().boundingBox())!
+    await swipe(page, box.x + 40, box.y + box.height / 2, box.x + 52, 4)
+    await page.waitForTimeout(800)
+    await expect(sheet(page)).toHaveCount(0)
+  })
+
+  test('손을 뗀 신호를 놓쳐도 다음 밀기는 된다', async ({ page }) => {
+    const box = (await page.locator('.list li').first().boundingBox())!
+    const y = box.y + box.height / 2
+    // 첫 손가락의 pointerup이 오지 않은 채(예: 다른 손가락으로 화면이 바뀜) 새로 민다
+    await pointers(page, '.list li:first-child .row', [
+      ['pointerdown', 1, box.x + 30, y],
+      ['pointermove', 1, box.x + 45, y],
+    ])
+    await pointers(page, '.list li:first-child .row', [
+      ['pointerdown', 7, box.x + 30, y],
+      ['pointermove', 7, box.x + 60, y],
+      ['pointermove', 7, box.x + 130, y],
+      ['pointerup', 7, box.x + 130, y],
+    ])
+    await expect(page.locator('[data-swiped]')).toHaveCount(1)
   })
 
   test('두 손가락으로 밀다 떼도 줄이 제자리로 돌아온다', async ({ page }) => {
