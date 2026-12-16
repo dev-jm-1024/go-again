@@ -31,15 +31,18 @@ export function placeUrl(place: Place, base: string = import.meta.env.BASE_URL, 
   return url.href
 }
 
-/** 보내는 글. 미리보기 카드는 모든 가게가 "모란 맛집"으로 같으므로, 가게 이름과 위치는 글에 넣는다. */
+/**
+ * 보내는 글. 미리보기 카드는 모든 가게가 "모란 맛집"으로 같으므로, 가게 이름과 위치는 본문(text)에 넣는다.
+ * 제목(title)은 Android의 공유 창이 메신저가 보통 버리는 제목 칸으로 넘기고 iOS 메시지도 본문에 쓰지 않아서, 가게 이름을 제목에만 두면 빠진다.
+ */
 export const placeShareContent = (place: Place, url: string): ShareContent => ({
   title: `${place.name} · 모란 맛집`,
-  text: `${place.category} · ${place.where}`,
+  text: `${place.name} · ${place.category} · ${place.where}`,
   url,
 })
 
 /** 복사할 때 붙여 넣을 글. 메신저에 붙이면 링크 미리보기도 함께 뜬다. */
-export const copyText = ({ title, text, url }: ShareContent) => `${title}\n${text}\n${url}`
+export const copyText = ({ text, url }: ShareContent) => `${text}\n${url}`
 
 type ShareNavigator = Pick<Navigator, 'clipboard'> & Partial<Pick<Navigator, 'share' | 'canShare'>>
 
@@ -53,7 +56,8 @@ export async function share(content: ShareContent, nav: ShareNavigator = navigat
       await nav.share(content)
       return 'shared'
     } catch (e) {
-      if (e instanceof Error && e.name === 'AbortError') return 'cancelled'
+      // 닫았거나(AbortError) 공유 창이 이미 떠 있으면(InvalidStateError, 빠르게 두 번 누름) 아무것도 하지 않는다
+      if (e instanceof Error && (e.name === 'AbortError' || e.name === 'InvalidStateError')) return 'cancelled'
       // 막혔으면(NotAllowedError 등) 복사로 넘어간다
     }
   }

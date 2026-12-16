@@ -20,10 +20,14 @@ interface Props {
 export function ShareButton({ place, className, children }: Props) {
   const [result, setResult] = useState<ShareResult | null>(null)
   const timer = useRef<number | undefined>(undefined)
+  // 공유 창이 떠 있는 동안(또는 복사 중) 다시 누른 것은 무시한다
+  const busy = useRef(false)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const onClick = async () => {
-    const r = await share(placeShareContent(place, placeUrl(place)))
+    if (busy.current) return
+    busy.current = true
+    const r = await share(placeShareContent(place, placeUrl(place))).finally(() => (busy.current = false))
     window.clearTimeout(timer.current)
     setResult(r)
     timer.current = window.setTimeout(() => setResult(null), 2500)

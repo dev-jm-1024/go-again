@@ -12,7 +12,7 @@ import { places } from '../data/places'
 import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
-import { toSeoulTime } from '../openStatus'
+import { toSeoulTime, type SeoulTime } from '../openStatus'
 import { publicPath } from '../publicPath'
 import { linkedPlace, PLACE_PARAM } from '../share'
 import { groupByStation } from '../station'
@@ -22,6 +22,12 @@ import { AUDIENCES, type Audience } from '../types'
 import type { RecommendLocationState } from './RecommendPage'
 
 const NARROW = '(max-width: 899px)'
+
+/** 탭·종류에 맞는 가게(정렬 전) */
+const filterFor = (tab: Audience, kind: KindFilterValue) => places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind))
+/** 목록에 보이는 순서: 주문할 수 있는 곳 먼저·가나다순, 다른 역은 역별로 아래 */
+const listFor = (tab: Audience, kind: KindFilterValue, now: SeoulTime) =>
+  groupByStation(sortForList(filterFor(tab, kind), now)).flatMap((g) => g.places)
 const hasPlaceholder = places.some((p) => p.placeholder)
 
 /**
@@ -59,7 +65,10 @@ export function HomePage() {
   const [sheetId, setSheetId] = useState<string | null>(linkedId)
   const [sheetOpen, setSheetOpen] = useState(() => narrow && !!linkedId)
   // 시트를 연 때의 목록 순서(id). 열려 있는 동안 영업 상태가 바뀌어도 이전·다음과 "3/16"이 흔들리지 않게 이 순서를 쓴다.
-  const [frozenOrder, setFrozenOrder] = useState<string[] | null>(null)
+  // 공유 링크로 처음부터 시트를 열면 그때의 순서로 시작한다(목록에서 열 때는 select가 정한다)
+  const [frozenOrder, setFrozenOrder] = useState<string[] | null>(() =>
+    sheetOpen ? listFor(tab, kind, now).map((p) => p.id) : null,
+  )
   const [sheetDir, setSheetDir] = useState<'next' | 'prev' | null>(null)
   const [sheetHint, setSheetHint] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
@@ -96,10 +105,7 @@ export function HomePage() {
   }, [swipedId])
 
   // 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순(listOrder.ts)
-  const sorted = sortForList(
-    places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind)),
-    now,
-  )
+  const sorted = sortForList(filterFor(tab, kind), now)
   const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
   const groups = groupByStation(filtered)

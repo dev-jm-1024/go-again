@@ -23,10 +23,9 @@ test('상세의 공유 버튼은 가게 링크를 복사하고 알린다', async
   await page.locator('.detail').getByRole('button', { name: '햇쌀 공유' }).click()
   await expect(page.locator('.detail [role="status"]')).toHaveText('링크를 복사했어요')
   const text = await clipboard(page)
-  expect(text).toContain('햇쌀 · 모란 맛집')
-  expect(text).toContain('쌀국수 · 모란역 2번 출구 도보 7분')
+  expect(text).toContain('햇쌀 · 쌀국수 · 모란역 2번 출구 도보 7분')
   expect(text).toMatch(/\/go-again\/\?place=hetssal$/)
-  await expect(page.locator('.detail [role="status"]')).toHaveText('', { timeout: 4000 })
+  await expect(page.locator('.detail [role="status"]')).toBeEmpty({ timeout: 4000 })
 })
 
 test('공유 링크로 들어오면 그 가게가 있는 탭에서 상세가 열리고, 주소의 ?place=는 지워진다', async ({ page }) => {
@@ -54,5 +53,5 @@ test('추천 결과의 "친구에게 보내기"는 추천된 가게 링크를 �
   await expect(page.locator('.rec-name')).toHaveText('히든오아시스')
   await page.getByRole('button', { name: /히든오아시스.* 친구에게 보내기$/ }).click()
   await expect(page.locator('.chat-result [role="status"]')).toHaveText('링크를 복사했어요')
-  expect(await clipboard(page)).toMatch(/^[^\n]*히든오아시스[^\n]* · 모란 맛집\n.+\nhttp.+\/go-again\/\?place=hidden-oasis$/)
+  expect(await clipboard(page)).toMatch(/^[^\n]*히든오아시스[^\n]* · 디저트 · [^\n]+\nhttp.+\/go-again\/\?place=hidden-oasis$/)
 })

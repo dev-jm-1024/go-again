@@ -30,10 +30,10 @@ describe('placeUrl', () => {
   })
 })
 
-test('보내는 글에 가게 이름·종류·위치가 들어간다', () => {
+test('보내는 글 본문에 가게 이름·종류·위치가 들어간다(제목은 메신저가 버리는 경우가 많다)', () => {
   const c = placeShareContent(place, 'https://x/?place=hetssal')
-  expect(c).toEqual({ title: '햇쌀 · 모란 맛집', text: '쌀국수 · 모란역 2번 출구 도보 7분', url: 'https://x/?place=hetssal' })
-  expect(copyText(c)).toBe('햇쌀 · 모란 맛집\n쌀국수 · 모란역 2번 출구 도보 7분\nhttps://x/?place=hetssal')
+  expect(c).toEqual({ title: '햇쌀 · 모란 맛집', text: '햇쌀 · 쌀국수 · 모란역 2번 출구 도보 7분', url: 'https://x/?place=hetssal' })
+  expect(copyText(c)).toBe('햇쌀 · 쌀국수 · 모란역 2번 출구 도보 7분\nhttps://x/?place=hetssal')
 })
 
 describe('share', () => {
@@ -60,7 +60,13 @@ describe('share', () => {
   test('공유 창이 막혀 있으면(NotAllowedError) 복사한다', async () => {
     const n = nav({ share: vi.fn().mockRejectedValue(domError('NotAllowedError')) })
     expect(await share(content, n)).toBe('copied')
-    expect(n.clipboard.writeText).toHaveBeenCalledWith('t\nx\nhttps://x/')
+    expect(n.clipboard.writeText).toHaveBeenCalledWith('x\nhttps://x/')
+  })
+
+  test('공유 창이 이미 떠 있으면(InvalidStateError) 복사하지 않는다', async () => {
+    const n = nav({ share: vi.fn().mockRejectedValue(domError('InvalidStateError')) })
+    expect(await share(content, n)).toBe('cancelled')
+    expect(n.clipboard.writeText).not.toHaveBeenCalled()
   })
 
   test('공유 창이 없으면 복사한다', async () => {
