@@ -5,6 +5,7 @@ import { KindPickSheet } from '../components/KindPickSheet'
 import { KIND_QUESTION } from '../kinds'
 import { PlaceSheet } from '../components/PlaceSheet'
 import { PlaceTile } from '../components/PlaceTile'
+import { ShareButton } from '../components/ShareButton'
 import { useNow } from '../hooks/useNow'
 import { toSeoulTime } from '../openStatus'
 import { placeStatus } from '../placeStatus'
@@ -347,6 +348,9 @@ export function RecommendPage() {
                   자세히 보기
                 </button>
               </div>
+              <ShareButton place={pick.place} className="rec-share">
+                친구에게 보내기
+              </ShareButton>
             </div>
           )}
 

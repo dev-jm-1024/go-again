@@ -24,8 +24,9 @@ const router = createBrowserRouter(
     ],
   },
   ],
-  // 배포 주소가 하위 경로여도 라우팅이 맞도록 vite의 base를 따른다
-  { basename: import.meta.env.BASE_URL },
+  // 배포 주소가 하위 경로여도 라우팅이 맞도록 vite의 base를 따른다.
+  // base가 상대 경로(./, 미리보기용 빌드)여도 되도록 지금 문서 주소에 맞춰 절대 경로로 바꾼다.
+  { basename: new URL(import.meta.env.BASE_URL, document.baseURI).pathname },
 )
 
 createRoot(document.getElementById('root')!).render(

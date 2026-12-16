@@ -1784,3 +1784,83 @@ html:has(.sheet[open]) {
     animation-delay: 0ms !important;
   }
 }
+
+/*
+ * 공유(ShareButton). 상세의 버튼 줄에서는 "길찾기"와 같은 회색 버튼, 추천 결과에서는 글자 버튼.
+ * 링크를 복사하면 버튼 위에 말풍선으로 잠깐 알린다.
+ */
+.share {
+  position: relative;
+  display: flex;
+}
+
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 18px;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-800);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-state);
+}
+.share-button:hover {
+  background: var(--grey-200);
+}
+
+.chat-result > .share {
+  align-self: center;
+}
+.rec-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--blue-strong);
+  cursor: pointer;
+}
+
+.share-status:empty {
+  display: none;
+}
+.share-status {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 1;
+  padding: 8px 12px;
+  background: var(--grey-900);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #fff;
+  animation: share-pop var(--dur-base) var(--ease-move);
+}
+.chat-result > .share .share-status {
+  right: 50%;
+  translate: 50% 0;
+}
+@keyframes share-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-status {
+    animation: none;
+  }
+}

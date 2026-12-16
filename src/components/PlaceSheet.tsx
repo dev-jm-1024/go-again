@@ -2,7 +2,7 @@ import { useEffect, useRef, type PointerEvent } from 'react'
 import { useBackdropClose } from '../hooks/useBackdropClose'
 import { useSheetDialog } from '../hooks/useSheetDialog'
 import type { Place } from '../types'
-import { NaverMapActions } from './NaverMapActions'
+import { PlaceActions } from './PlaceActions'
 import { PlaceInfo } from './PlaceInfo'
 import { PlaceTile } from './PlaceTile'
 
@@ -163,7 +163,7 @@ export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hin
             </h2>
           </div>
           <PlaceInfo place={place} />
-          <NaverMapActions place={place} />
+          <PlaceActions place={place} />
           </div>
         </div>
       )}

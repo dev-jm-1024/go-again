@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { inTab } from '../audience'
 import { KindFilter, type KindFilterValue } from '../components/KindFilter'
 import { PlaceDetail } from '../components/PlaceDetail'
@@ -14,6 +14,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
 import { toSeoulTime } from '../openStatus'
 import { publicPath } from '../publicPath'
+import { linkedPlace, PLACE_PARAM } from '../share'
 import { groupByStation } from '../station'
 import { useListState } from '../listState'
 import { hintSeen, markHintSeen, ROW_SWIPE_HINT, takeSwipeHint } from '../swipeHint'
@@ -49,11 +50,14 @@ export function HomePage() {
   const navigate = useNavigate()
   const narrow = useMediaQuery(NARROW)
   const now = toSeoulTime(useNow())
+  // 공유 링크(?place=id)로 들어왔으면 그 가게를 연 채로 시작한다(탭은 RootLayout이 맞춘다)
+  const [params, setParams] = useSearchParams()
+  const [linkedId] = useState(() => linkedPlace(params)?.id ?? null)
   // 넓은 화면: 오른쪽 카드에 보일 장소. null이면 목록 맨 위 장소.
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(linkedId)
   // 좁은 화면: 시트에 보일 장소와 열림 여부. 닫히는 동안 내용이 남도록 둘을 나눈다.
-  const [sheetId, setSheetId] = useState<string | null>(null)
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetId, setSheetId] = useState<string | null>(linkedId)
+  const [sheetOpen, setSheetOpen] = useState(() => narrow && !!linkedId)
   // 시트를 연 때의 목록 순서(id). 열려 있는 동안 영업 상태가 바뀌어도 이전·다음과 "3/16"이 흔들리지 않게 이 순서를 쓴다.
   const [frozenOrder, setFrozenOrder] = useState<string[] | null>(null)
   const [sheetDir, setSheetDir] = useState<'next' | 'prev' | null>(null)
@@ -63,6 +67,18 @@ export function HomePage() {
   const [swipedId, setSwipedId] = useState<string | null>(null)
   // 처음 한 번: 첫 줄이 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다(휴대폰에서만 실제로 움직인다)
   const [rowHint, setRowHint] = useState(() => !hintSeen(ROW_SWIPE_HINT))
+
+  // 공유 링크의 ?place=는 읽은 뒤 주소에서 지운다(뒤로 가기·새로고침 때 다시 열리지 않게)
+  useEffect(() => {
+    if (!params.has(PLACE_PARAM)) return
+    setParams(
+      (prev) => {
+        prev.delete(PLACE_PARAM)
+        return prev
+      },
+      { replace: true },
+    )
+  }, [params, setParams])
 
   // 길찾기 칸이 열린 채로 스크롤하거나 다른 곳을 누르면 닫는다
   useEffect(() => {
