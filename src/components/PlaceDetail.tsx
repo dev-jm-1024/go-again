@@ -1,5 +1,5 @@
 import type { Place } from '../types'
-import { NaverMapActions } from './NaverMapActions'
+import { PlaceActions } from './PlaceActions'
 import { PlaceInfo } from './PlaceInfo'
 import { PlaceTile } from './PlaceTile'
 
@@ -15,7 +15,7 @@ export function PlaceDetail({ place }: { place: Place }) {
         <h2 className="detail-name">{place.name}</h2>
       </div>
       <PlaceInfo place={place} />
-      <NaverMapActions place={place} />
+      <PlaceActions place={place} />
     </aside>
   )
 }

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { inTab } from '../audience'
 import { KindFilter, type KindFilterValue } from '../components/KindFilter'
 import { PlaceDetail } from '../components/PlaceDetail'
@@ -12,8 +12,9 @@ import { places } from '../data/places'
 import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
-import { toSeoulTime } from '../openStatus'
+import { toSeoulTime, type SeoulTime } from '../openStatus'
 import { publicPath } from '../publicPath'
+import { linkedPlace, PLACE_PARAM } from '../share'
 import { groupByStation } from '../station'
 import { useListState } from '../listState'
 import { hintSeen, markHintSeen, ROW_SWIPE_HINT, takeSwipeHint } from '../swipeHint'
@@ -21,6 +22,12 @@ import { AUDIENCES, type Audience } from '../types'
 import type { RecommendLocationState } from './RecommendPage'
 
 const NARROW = '(max-width: 899px)'
+
+/** 탭·종류에 맞는 가게(정렬 전) */
+const filterFor = (tab: Audience, kind: KindFilterValue) => places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind))
+/** 목록에 보이는 순서: 주문할 수 있는 곳 먼저·가나다순, 다른 역은 역별로 아래 */
+const listFor = (tab: Audience, kind: KindFilterValue, now: SeoulTime) =>
+  groupByStation(sortForList(filterFor(tab, kind), now)).flatMap((g) => g.places)
 const hasPlaceholder = places.some((p) => p.placeholder)
 
 /**
@@ -49,13 +56,19 @@ export function HomePage() {
   const navigate = useNavigate()
   const narrow = useMediaQuery(NARROW)
   const now = toSeoulTime(useNow())
+  // 공유 링크(?place=id)로 들어왔으면 그 가게를 연 채로 시작한다(탭은 RootLayout이 맞춘다)
+  const [params, setParams] = useSearchParams()
+  const [linkedId] = useState(() => linkedPlace(params)?.id ?? null)
   // 넓은 화면: 오른쪽 카드에 보일 장소. null이면 목록 맨 위 장소.
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(linkedId)
   // 좁은 화면: 시트에 보일 장소와 열림 여부. 닫히는 동안 내용이 남도록 둘을 나눈다.
-  const [sheetId, setSheetId] = useState<string | null>(null)
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetId, setSheetId] = useState<string | null>(linkedId)
+  const [sheetOpen, setSheetOpen] = useState(() => narrow && !!linkedId)
   // 시트를 연 때의 목록 순서(id). 열려 있는 동안 영업 상태가 바뀌어도 이전·다음과 "3/16"이 흔들리지 않게 이 순서를 쓴다.
-  const [frozenOrder, setFrozenOrder] = useState<string[] | null>(null)
+  // 공유 링크로 처음부터 시트를 열면 그때의 순서로 시작한다(목록에서 열 때는 select가 정한다)
+  const [frozenOrder, setFrozenOrder] = useState<string[] | null>(() =>
+    sheetOpen ? listFor(tab, kind, now).map((p) => p.id) : null,
+  )
   const [sheetDir, setSheetDir] = useState<'next' | 'prev' | null>(null)
   const [sheetHint, setSheetHint] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
@@ -63,6 +76,18 @@ export function HomePage() {
   const [swipedId, setSwipedId] = useState<string | null>(null)
   // 처음 한 번: 첫 줄이 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다(휴대폰에서만 실제로 움직인다)
   const [rowHint, setRowHint] = useState(() => !hintSeen(ROW_SWIPE_HINT))
+
+  // 공유 링크의 ?place=는 읽은 뒤 주소에서 지운다(뒤로 가기·새로고침 때 다시 열리지 않게)
+  useEffect(() => {
+    if (!params.has(PLACE_PARAM)) return
+    setParams(
+      (prev) => {
+        prev.delete(PLACE_PARAM)
+        return prev
+      },
+      { replace: true },
+    )
+  }, [params, setParams])
 
   // 길찾기 칸이 열린 채로 스크롤하거나 다른 곳을 누르면 닫는다
   useEffect(() => {
@@ -80,10 +105,7 @@ export function HomePage() {
   }, [swipedId])
 
   // 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순(listOrder.ts)
-  const sorted = sortForList(
-    places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind)),
-    now,
-  )
+  const sorted = sortForList(filterFor(tab, kind), now)
   const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
   const groups = groupByStation(filtered)

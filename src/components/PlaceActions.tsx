@@ -1,13 +1,13 @@
 import { buildRouteLink, detectMobilePlatform, toNaverMapHref, watchIosFallback } from '../naverMap'
 import type { Place } from '../types'
+import { ShareButton } from './ShareButton'
 
 const platform = detectMobilePlatform()
 
-/** "네이버 지도에서 보기"(장소 페이지)와 휴대폰 전용 "길찾기"(앱 도보 길찾기) */
-export function NaverMapActions({ place }: { place: Place }) {
+/** 가게 상세의 버튼 줄: 휴대폰 전용 "길찾기"(앱 도보 길찾기), "네이버 지도에서 보기"(장소 페이지), "공유" */
+export function PlaceActions({ place }: { place: Place }) {
   const placeHref = toNaverMapHref(place.naverMapUrl)
   const route = buildRouteLink(place, platform, window.location.origin)
-  if (!placeHref && !route) return null
 
   return (
     <div className="map-actions">
@@ -32,6 +32,9 @@ export function NaverMapActions({ place }: { place: Place }) {
           네이버 지도에서 보기
         </a>
       )}
+      <ShareButton place={place} className="share-button">
+        공유
+      </ShareButton>
     </div>
   )
 }

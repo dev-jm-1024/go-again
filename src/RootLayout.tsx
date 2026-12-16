@@ -1,14 +1,20 @@
 import { useState } from 'react'
-import { Outlet, ScrollRestoration } from 'react-router'
+import { Outlet, ScrollRestoration, useSearchParams } from 'react-router'
 import type { KindFilterValue } from './components/KindFilter'
 import type { ListState } from './listState'
 import { publicPath } from './publicPath'
+import { linkedPlace } from './share'
 import type { Audience } from './types'
 import './App.css'
 
 /** 모든 페이지 공통: 페이지 내용, 이모지 출처, 뒤로 갔을 때 스크롤 위치 복원 */
 export function RootLayout() {
-  const [tab, setTab] = useState<Audience>('solo')
+  const [params] = useSearchParams()
+  // 공유 링크(?place=id)로 들어오면 그 가게가 있는 탭에서 시작한다. 카페('both')는 어느 탭에나 있다.
+  const [tab, setTab] = useState<Audience>(() => {
+    const audience = linkedPlace(params)?.audience
+    return audience === 'friends' ? 'friends' : 'solo'
+  })
   const [kind, setKind] = useState<KindFilterValue>('전체')
 
   return (
