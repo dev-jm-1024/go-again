@@ -202,3 +202,34 @@ test('시트가 열려 있는 동안에는 영업 상태가 바뀌어도 목록 
   const after = (await rows(page)).map((r) => r.name)
   expect(after.indexOf('햇쌀')).toBeGreaterThan(before.indexOf('햇쌀'))
 })
+
+test.describe('상세 버튼 줄(길찾기·네이버 지도·공유)', () => {
+  for (const width of [320, 360, 390]) {
+    test(`${width}px: 세 버튼이 한 줄이고, 높이가 같고, 글자가 위아래 가운데에 있다`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await freezeAt(page, '2026-12-15 12:00')
+      await page.goto('?place=hetssal')
+      const buttons = page.locator('dialog.sheet[open] .map-actions').locator('a, button')
+      await expect(buttons).toHaveCount(3)
+      const boxes = await buttons.evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect()
+          // 보이는 글자 줄(마지막 글자 노드)의 위치
+          const text = [...el.querySelectorAll('*'), el]
+            .flatMap((n) => [...n.childNodes])
+            .filter((n) => n.nodeType === 3 && n.textContent!.trim() && (n.parentElement as HTMLElement).offsetParent !== null && !(n.parentElement as HTMLElement).closest('.visually-hidden'))
+          const range = document.createRange()
+          range.setStartBefore(text[0])
+          range.setEndAfter(text[text.length - 1])
+          const t = range.getBoundingClientRect()
+          return { label: text.map((n) => n.textContent!.trim()).join(' '), h: r.height, top: t.top - r.top, bottom: r.bottom - t.bottom, lines: range.getClientRects().length }
+        }),
+      )
+      for (const b of boxes) {
+        expect(b.h, `${b.label}: 높이`).toBeLessThanOrEqual(56)
+        expect(Math.abs(b.top - b.bottom), `${b.label}: 위 ${b.top} / 아래 ${b.bottom}`).toBeLessThanOrEqual(1.5)
+      }
+      expect(new Set(boxes.map((b) => Math.round(b.h))).size, '세 버튼 높이가 같다').toBe(1)
+    })
+  }
+})

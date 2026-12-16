@@ -29,7 +29,8 @@ export function PlaceActions({ place }: { place: Place }) {
           rel="noopener noreferrer"
           aria-label={`${place.name} 네이버 지도에서 보기 (새 창)`}
         >
-          네이버 지도에서 보기
+          <span className="map-label-long">네이버 지도에서 보기</span>
+          <span className="map-label-short">네이버 지도</span>
         </a>
       )}
       <ShareButton place={place} className="share-button">
