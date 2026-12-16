@@ -502,10 +502,38 @@
   gap: 8px;
 }
 
+/*
+ * 버튼 줄의 세 버튼(길찾기·네이버 지도·공유)은 높이와 글자 위치를 함께 맞춘다.
+ * 줄 높이가 늘어도 글자가 위아래 가운데에 오도록 flex로 가운데 정렬하고, 글자는 줄바꿈하지 않는다.
+ */
+.route-button,
+.map-button,
+.share-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding-block: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 좁은 화면에서는 "네이버 지도에서 보기"를 "네이버 지도"로 줄인다(화면 낭독기는 aria-label의 전체 이름을 읽는다) */
+.map-label-short {
+  display: none;
+}
+@media (max-width: 400px) {
+  .map-label-long {
+    display: none;
+  }
+  .map-label-short {
+    display: inline;
+  }
+}
+
 .route-button {
-  display: block;
   flex: 0 0 auto;
-  padding: 16px 20px;
+  padding-inline: 20px;
   background: var(--grey-100);
   border-radius: 14px;
   font-size: 16px;
@@ -522,9 +550,8 @@
 }
 
 .map-button {
-  display: block;
   flex: 1;
-  padding: 16px 0;
+  padding-inline: 12px;
   background: var(--blue-strong);
   border-radius: 14px;
   font-size: 16px;
@@ -964,10 +991,17 @@ html:has(.sheet[open]) {
 }
 
 .sheet .route-button,
-.sheet .map-button {
-  padding-block: 14px;
+.sheet .map-button,
+.sheet .share-button {
+  min-height: 50px;
   border-radius: 12px;
   font-size: 15px;
+}
+@media (max-width: 400px) {
+  .sheet .route-button,
+  .sheet .share-button {
+    padding-inline: 14px;
+  }
 }
 
 /* 움직임 줄이기: 올라오지 않고 흐려졌다 나타난다 */
@@ -1795,11 +1829,8 @@ html:has(.sheet[open]) {
 }
 
 .share-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
-  padding: 16px 18px;
+  padding-inline: 18px;
   background: var(--grey-100);
   border: 0;
   border-radius: 14px;
