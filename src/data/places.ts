@@ -21,7 +21,7 @@ export const INFO_DATE = '2026년 12월 11일'
 
 /**
  * 좌표 출처: 소상공인시장진흥공단_상가(상권)정보 2026-09-30 기준(이용허락범위 제한 없음).
- * 상호와 도로명주소가 모두 맞는 가게만 쓴다. 가게가 든 건물의 좌표다.
+ * 도로명주소가 맞는 건물의 좌표다. 상호도 맞는지 확인하고, 상호가 다르거나 없으면 note에 적는다.
  */
 const SBIZ_LOCATION: DataSource = {
   fields: ['location'],
@@ -132,8 +132,10 @@ export const places: Place[] = [
     openHours: ['11:00-15:00', '11:00-15:00,17:00-21:00', '11:00-15:00,17:00-21:00', '11:00-15:00,17:00-21:00', '11:00-15:00,17:00-21:00', '11:00-15:00,17:00-21:00', '11:00-15:00'],
     lastOrder: ['14:00', '20:00', '20:00', '20:00', '20:00', '20:00', '14:00'],
     naverMapUrl: 'https://map.naver.com/p/entry/place/2096750809',
+    location: { lat: 37.4311764, lng: 127.1334251 },
     sources: [
       { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/2096750809', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { ...SBIZ_LOCATION, note: '상호는 데이터에 없어, 같은 도로명주소의 건물 좌표를 씀' },
     ],
   },
   {
@@ -353,8 +355,10 @@ export const places: Place[] = [
     openHours: ['11:30-23:30', '11:30-23:30', '11:30-23:30', '11:30-23:30', '11:30-23:30', '11:30-23:30', '11:30-23:30'],
     phone: '031-755-3444',
     naverMapUrl: 'https://map.naver.com/p/entry/place/1232141918',
+    location: { lat: 37.4334288, lng: 127.1335873 },
     sources: [
       { fields: ['address', 'hours', 'openHours', 'phone'], sourceUrl: 'https://map.naver.com/p/entry/place/1232141918', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { ...SBIZ_LOCATION, note: '상호는 데이터에 없어, 같은 도로명주소의 건물 좌표를 씀' },
     ],
   },
   {
