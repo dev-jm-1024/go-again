@@ -341,6 +341,23 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/809371413',
     location: { lat: 37.4399349, lng: 127.1269688 },
   },
+  {
+    id: 'heukdwaeji-ham',
+    name: '흑돼지함',
+    hoursSummary: '매일 16:00~22:00',
+    audience: 'friends',
+    kind: '식당',
+    category: '흑돼지',
+    where: '모란역 4번 출구 도보 5분',
+    memo: '제주 흑돼지 참숯구이 전문점이에요. 추가 반찬·물·커피는 셀프예요.',
+    price: '450~470g 45,000~48,000원',
+    address: '경기 성남시 중원구 둔촌대로 106-1 1층 일부호',
+    hours: '매일 16:00 ~ 22:00',
+    openHours: ['16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00'],
+    phone: '0507-1400-5392',
+    naverMapUrl: 'https://map.naver.com/p/entry/place/1024431330',
+    location: { lat: 37.4291784, lng: 127.130649 },
+  },
 
   // 카페: 두 탭에 모두 보인다
   {
