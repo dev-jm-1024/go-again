@@ -77,7 +77,7 @@ export interface Place {
    * 예: { lat: 37.4321, lng: 127.1290 }
    */
   location?: { lat: number; lng: number }
-  /** 항목별 출처. 새 가게는 반드시 적는다(places.test.ts가 검사한다). 화면에는 보이지 않는다. */
+  /** 항목별 출처. 새 가게는 반드시 적는다(places.test.ts가 검사한다). 영업시간의 출처는 상세 아래에 보인다(hoursSource.ts). */
   sources?: DataSource[]
   /** 시안용 자리표시 데이터. 실제 장소로 바꾸면 지운다. */
   placeholder?: boolean

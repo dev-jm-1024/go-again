@@ -21,7 +21,7 @@ export function RootLayout() {
     <>
       <Outlet context={{ tab, setTab, kind, setKind } satisfies ListState} />
       <footer className="footer">
-        <p>가게 정보는 네이버 지도 등록 정보를 참고했고 바뀔 수 있어요. 개인이 만든 기록이며 네이버와는 관계없어요.{' '}
+        <p>가게 정보는 네이버 지도 등록 정보와 소상공인시장진흥공단 공공데이터를 참고했고 바뀔 수 있어요. 개인이 만든 기록이며 네이버와는 관계없어요.{' '}
           <a href="https://github.com/dev-jm-1024/go-again/issues" target="_blank" rel="noopener noreferrer">
             정보 정정 요청<span className="visually-hidden"> (새 창)</span>
           </a>

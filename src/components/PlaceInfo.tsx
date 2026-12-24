@@ -1,6 +1,6 @@
-import { INFO_DATE } from '../data/places'
 import { holidayNames } from '../holidays'
 import { useNow } from '../hooks/useNow'
+import { hoursSourceText } from '../hoursSource'
 import { toSeoulTime } from '../openStatus'
 import { placeStatus } from '../placeStatus'
 import type { Place } from '../types'
@@ -60,8 +60,8 @@ export function PlaceInfo({ place }: { place: Place }) {
         )}
       </dl>
       <p className="facts-note">
-        {INFO_DATE} 네이버 지도 기준이에요.{' '}
-        {holiday ? `오늘은 공휴일(${holiday})이라 영업시간이 다를 수 있어요.` : '공휴일에는 영업시간이 다를 수 있어요.'} 가기 전에 한
+        {hoursSourceText(place)}{' '}
+        {holiday ? `오늘은 공휴일(${holiday})이라 다를 수 있어요.` : '공휴일에는 다를 수 있어요.'} 가기 전에 한
         번 더 확인해 주세요.
       </p>
     </>

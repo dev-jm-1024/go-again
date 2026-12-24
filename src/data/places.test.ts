@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { hoursSourceText } from '../hoursSource'
 import { buildRouteLink, toNaverMapHref } from '../naverMap'
 import { QUESTIONS } from '../recommend'
 import { stationOf } from '../station'
@@ -102,6 +103,10 @@ describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
       expect(p[key].trim(), key).not.toBe('')
     }
     if (p.listName !== undefined) expect(p.listName.trim()).not.toBe('')
+  })
+
+  test('영업시간을 언제 어디서 확인했는지 적혀 있다', () => {
+    expect(hoursSourceText(p)).not.toBeNull()
   })
 
   test('출처의 형식이 맞다', () => {
