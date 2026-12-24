@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildRouteLink, toNaverMapHref } from '../naverMap'
 import { QUESTIONS } from '../recommend'
 import { stationOf } from '../station'
+import type { Place } from '../types'
 import { places } from './places'
 
 /**
@@ -39,6 +40,31 @@ function parseStrict(value: string | null): [number, number][] | null {
 
 const label = (p: { id: string }) => p.id
 
+/**
+ * 출처 규칙(AGENTS.md)이 생기기 전에 등록해, 재이용 가능한 출처를 아직 확인하지 못한 가게.
+ * 출처를 다시 확인하면 여기서 뺀다. 새 가게는 넣지 않는다.
+ */
+const NEEDS_SOURCE = new Set([
+  'hetssal', 'cheongdam-seolleongtang', 'soul-sikdang', 'sinsagol-gamjatang',
+  'saemmi-sotbap', 'kando-curry', 'mil-guksu', 'yeokjeon-gukbap',
+  'matchandeul', 'igane-budae', 'deungchon-shabu', 'pizzeria-salva',
+  'deunggalbi-dalin', 'tteokbokki-dotcom', 'seoul-samgyeopsal', 'kingkong-budae',
+  'uijeongbu-budae', 'gangsan-galbi', 'heukdwaeji-ham', 'narrate',
+  'gumo-coffee', 'seseol', 'piermont', 'cafe-kimo',
+  'sojil', 'hidden-oasis', 'mosel-on-the-table',
+])
+
+/** 출처를 밝혀야 하는 사실 항목 */
+const FACTS = ['where', 'address', 'hours', 'openHours', 'lastOrder', 'closedDates', 'holidayHours', 'price', 'seat', 'phone', 'location'] as const
+
+/** 값은 있는데 재이용할 수 있는 출처가 없는 항목 */
+const unsourced = (p: Place) =>
+  FACTS.filter((f) => {
+    if (p[f] === undefined) return false
+    const found = (p.sources ?? []).filter((s) => s.fields.includes(f))
+    return !found.some((s) => s.reuse === 'permitted')
+  })
+
 describe('가게 데이터', () => {
   test('가게가 하나 이상 있다', () => {
     expect(places.length).toBeGreaterThan(0)
@@ -53,6 +79,21 @@ describe('가게 데이터', () => {
   test('시안용 자리표시 데이터가 남아 있지 않다', () => {
     expect(places.filter((p) => p.placeholder).map(label)).toEqual([])
   })
+
+  test('출처를 확인할 가게 목록(NEEDS_SOURCE)에는 아직 확인이 필요한 가게만 있다', () => {
+    const pending = places.filter((p) => NEEDS_SOURCE.has(p.id) && unsourced(p).length > 0).map(label)
+    expect([...NEEDS_SOURCE].filter((id) => !pending.includes(id)), '출처를 다 확인했거나 없는 가게예요. NEEDS_SOURCE에서 빼 주세요').toEqual([])
+  })
+
+  test('출처가 없거나 재이용할 수 없는 항목을 찾아낸다', () => {
+    const p: Place = { ...places[0], sources: undefined }
+    const all = FACTS.filter((f) => p[f] !== undefined)
+    const from = (reuse: 'permitted' | 'unknown' | 'restricted') => [{ fields: [...all], verifiedAt: '2026-12-24', method: 'visit' as const, reuse }]
+    expect(unsourced(p)).toEqual(all)
+    expect(unsourced({ ...p, sources: from('unknown') })).toEqual(all)
+    expect(unsourced({ ...p, sources: from('restricted') })).toEqual(all)
+    expect(unsourced({ ...p, sources: from('permitted') })).toEqual([])
+  })
 })
 
 describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
@@ -61,6 +102,22 @@ describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
       expect(p[key].trim(), key).not.toBe('')
     }
     if (p.listName !== undefined) expect(p.listName.trim()).not.toBe('')
+  })
+
+  test('출처의 형식이 맞다', () => {
+    for (const s of p.sources ?? []) {
+      expect(s.fields.length).toBeGreaterThan(0)
+      expect(s.fields.filter((f) => p[f] === undefined), '값이 없는 항목의 출처가 적혀 있어요').toEqual([])
+      expect(s.verifiedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(new Date(`${s.verifiedAt}T00:00:00Z`).toISOString().slice(0, 10), `없는 날짜예요: ${s.verifiedAt}`).toBe(s.verifiedAt)
+      if (s.sourceUrl !== undefined) expect(new URL(s.sourceUrl).protocol).toBe('https:')
+      if (s.method !== 'visit') expect(s.sourceUrl, '직접 방문이 아니면 출처 주소가 있어야 해요').toBeDefined()
+    }
+  })
+
+  test('NEEDS_SOURCE에 없으면 모든 사실 항목에 재이용할 수 있는 출처가 있다', () => {
+    if (NEEDS_SOURCE.has(p.id)) return
+    expect(unsourced(p), 'AGENTS.md의 출처 규칙을 확인해 주세요').toEqual([])
   })
 
   test('where가 "○○역 N번 출구 도보 N분" 형식이다', () => {
