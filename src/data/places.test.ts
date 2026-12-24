@@ -138,6 +138,11 @@ describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
     expect(toNaverMapHref(p.naverMapUrl)).not.toBeNull()
   })
 
+  test('좌표는 재이용할 수 있는 출처에서만 가져온다', () => {
+    // NEEDS_SOURCE에 있는 가게도 예외가 없다. 출처를 못 찾으면 좌표를 비운다
+    expect(unsourced(p)).not.toContain('location')
+  })
+
   test('좌표가 있으면 휴대폰에서 길찾기 버튼이 나온다', () => {
     if (p.location === undefined) return
     // 범위를 여기 따로 적지 않고 실제로 버튼을 만드는 함수로 본다

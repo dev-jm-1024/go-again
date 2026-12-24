@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { freezeAt, row, rowButton, rows, skipHints, swipe, swipeIn } from './helpers.ts'
+import { ROW_SWIPE_HINT } from '../src/swipeHint.ts'
 
 /* 휴대폰 화면: 상세 시트와 줄 밀기 */
 
@@ -232,4 +233,15 @@ test.describe('상세 버튼 줄(길찾기·네이버 지도·공유)', () => {
       expect(new Set(boxes.map((b) => Math.round(b.h))).size, '세 버튼 높이가 같다').toBe(1)
     })
   }
+})
+
+test('첫 방문이면 맨 윗줄에 좌표가 없어도 길찾기 안내(줄 살짝 밀기)를 보여 준다', async ({ browser }) => {
+  // 이 파일의 다른 테스트와 달리 안내를 본 적 없는 새 화면에서 시작한다
+  const page = await browser.newPage()
+  // 수요일 낮에는 구모 커피가 맨 위다
+  await freezeAt(page, '2026-12-16 12:00')
+  await page.goto('')
+  await expect(page.locator('.list li').first()).toContainText('구모 커피')
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), ROW_SWIPE_HINT)).toBe('1')
+  await page.close()
 })
