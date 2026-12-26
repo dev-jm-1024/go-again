@@ -3,7 +3,7 @@ import type { DataSource, Place } from '../types'
 // 장소를 추가하거나 고칠 때는 이 배열만 고친다. 목록 순서는 적은 순서와 상관없이 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순이다(listOrder.ts).
 // 공개 사이트이므로 집과의 거리처럼 사는 곳을 짐작할 수 있는 내용은 적지 않는다.
 // 조사·출처 규칙은 AGENTS.md에 있다. 가게마다 sources에 항목별 출처를 적는다. 영업시간의 확인 날짜와 출처는 상세 아래에 보인다(hoursSource.ts).
-// 규칙이 생기기 전에 등록한 가게의 주소·영업시간·전화번호는 네이버 지도 등록 정보 기준이고, 재이용 가능 여부를 확인하지 못했다(reuse: 'unknown').
+// 규칙이 생기기 전에 등록한 가게의 주소·영업시간·전화번호·가격·자리·걷는 시간은 네이버 지도 등록 정보 기준이고, 재이용 가능 여부를 확인하지 못했다(reuse: 'unknown').
 // 전화번호는 가게 대표번호(031 등)만 적는다. 네이버 안에서 쓰는 스마트콜(0507) 번호는 싣지 않는다. 010 번호는 개인 휴대폰일 수 있어 공개 사이트에 싣지 않는다.
 // 날짜가 정해진 임시휴무 공지는 금방 낡으므로 적지 않는다.
 // naverMapUrl: 네이버 지도 장소 페이지 주소(naver.me 또는 map.naver.com). 다른 주소면 버튼이 나오지 않는다.
@@ -59,7 +59,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1243825116',
     location: { lat: 37.4328067, lng: 127.1338913 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/1243825116', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1243825116', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -79,7 +79,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1978679820',
     location: { lat: 37.4336174, lng: 127.13413 },
     sources: [
-      { fields: ['address', 'hours', 'openHours'], sourceUrl: 'https://map.naver.com/p/entry/place/1978679820', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/1978679820', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -100,7 +100,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2034765085',
     location: { lat: 37.4311403, lng: 127.1335268 },
     sources: [
-      { fields: ['address', 'hours', 'openHours'], sourceUrl: 'https://map.naver.com/p/entry/place/2034765085', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2034765085', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, fields: ['address', 'location'], note: '소울(으)로 등록' },
     ],
   },
@@ -121,7 +121,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1157638196',
     location: { lat: 37.4328917, lng: 127.1304001 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'phone'], sourceUrl: 'https://map.naver.com/p/entry/place/1157638196', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/1157638196', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -144,7 +144,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2096750809',
     location: { lat: 37.4311764, lng: 127.1334251 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/2096750809', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2096750809', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, note: '상호는 데이터에 없어, 같은 도로명주소의 건물 좌표를 씀' },
     ],
   },
@@ -166,7 +166,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1766118294',
     location: { lat: 37.4312137, lng: 127.1322953 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'closedDates'], sourceUrl: 'https://map.naver.com/p/entry/place/1766118294', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'closedDates', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1766118294', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -188,7 +188,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1489297011',
     location: { lat: 37.4316165, lng: 127.1346349 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/1489297011', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1489297011', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -210,7 +210,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1307776532',
     location: { lat: 37.4330981, lng: 127.1312027 },
     sources: [
-      { fields: ['address', 'hours', 'openHours'], sourceUrl: 'https://map.naver.com/p/entry/place/1307776532', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1307776532', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -234,7 +234,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/38287163',
     location: { lat: 37.4313329, lng: 127.1304878 },
     sources: [
-      { fields: ['address', 'hours', 'openHours'], sourceUrl: 'https://map.naver.com/p/entry/place/38287163', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/38287163', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -257,7 +257,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1057832199',
     location: { lat: 37.4308813, lng: 127.1314813 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/1057832199', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/1057832199', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -278,7 +278,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/37260503',
     location: { lat: 37.432563, lng: 127.1342524 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/37260503', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/37260503', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -300,7 +300,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2046057734',
     location: { lat: 37.4323921, lng: 127.1340487 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/2046057734', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2046057734', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -323,7 +323,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/33305834',
     location: { lat: 37.4324579, lng: 127.1316422 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/33305834', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/33305834', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -346,7 +346,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/19437481',
     location: { lat: 37.4360762, lng: 127.1426428 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'phone'], sourceUrl: 'https://map.naver.com/p/entry/place/19437481', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/19437481', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, note: 'WWW.떡볶이.COM(으)로 등록' },
       { ...CITY_LICENSE, note: 'WWW.떡볶이.COM(으)로 등록' },
     ],
@@ -369,7 +369,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1232141918',
     location: { lat: 37.4334288, lng: 127.1335873 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'phone'], sourceUrl: 'https://map.naver.com/p/entry/place/1232141918', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1232141918', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, note: '상호는 데이터에 없어, 같은 도로명주소의 건물 좌표를 씀' },
       CITY_LICENSE,
     ],
@@ -393,7 +393,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/35572359',
     location: { lat: 37.4337789, lng: 127.1347291 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'phone'], sourceUrl: 'https://map.naver.com/p/entry/place/35572359', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'phone', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/35572359', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -416,7 +416,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/20510353',
     location: { lat: 37.4397436, lng: 127.1265926 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'holidayHours', 'phone'], sourceUrl: 'https://map.naver.com/p/entry/place/20510353', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'holidayHours', 'phone', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/20510353', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -437,7 +437,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/809371413',
     location: { lat: 37.4399414, lng: 127.1269772 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'phone'], sourceUrl: 'https://map.naver.com/p/entry/place/809371413', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/809371413', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, note: '강산(으)로 등록' },
       { ...CITY_LICENSE, note: '강산(으)로 등록' },
     ],
@@ -459,7 +459,7 @@ export const places: Place[] = [
     location: { lat: 37.4291342, lng: 127.130676 },
     sources: [
       { fields: ['name'], verifiedAt: '2026-12-24', method: 'visit', reuse: 'permitted' },
-      { fields: ['address', 'hours', 'openHours', 'price', 'memo'], sourceUrl: 'https://map.naver.com/p/entry/place/1024431330', verifiedAt: '2026-12-24', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'price', 'memo', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1024431330', verifiedAt: '2026-12-24', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -482,7 +482,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2016347268',
     location: { lat: 37.4311516, lng: 127.1314365 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/2016347268', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/2016347268', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, fields: ['address', 'location'] },
     ],
   },
@@ -501,7 +501,7 @@ export const places: Place[] = [
     openHours: ['11:00-20:00', '11:00-20:00', '', '11:00-20:00', '11:00-20:00', '11:00-20:00', '11:00-20:00'],
     naverMapUrl: 'https://map.naver.com/p/entry/place/2080151758',
     sources: [
-      { fields: ['address', 'hours', 'openHours'], sourceUrl: 'https://map.naver.com/p/entry/place/2080151758', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2080151758', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
     ],
   },
   {
@@ -520,7 +520,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2025762464',
     location: { lat: 37.4292628, lng: 127.1284166 },
     sources: [
-      { fields: ['address', 'hours', 'openHours'], sourceUrl: 'https://map.naver.com/p/entry/place/2025762464', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2025762464', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -542,7 +542,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1074156354',
     location: { lat: 37.4287788, lng: 127.1260318 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/1074156354', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1074156354', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       { ...CITY_LICENSE, note: '피어몬트커피(으)로 등록' },
     ],
@@ -563,7 +563,7 @@ export const places: Place[] = [
     lastOrder: ['22:30', '22:30', '22:30', '22:30', '22:30', '22:30', '22:30'],
     naverMapUrl: 'https://map.naver.com/p/entry/place/1229048406',
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder'], sourceUrl: 'https://map.naver.com/p/entry/place/1229048406', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1229048406', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
     ],
   },
   {
@@ -582,7 +582,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1626347938',
     location: { lat: 37.429601, lng: 127.1322473 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'holidayHours'], sourceUrl: 'https://map.naver.com/p/entry/place/1626347938', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'holidayHours', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/1626347938', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -604,7 +604,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1109133722',
     location: { lat: 37.4298364, lng: 127.1390381 },
     sources: [
-      { fields: ['address', 'hours', 'openHours'], sourceUrl: 'https://map.naver.com/p/entry/place/1109133722', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1109133722', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -625,7 +625,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1722189387',
     location: { lat: 37.4290942, lng: 127.1259985 },
     sources: [
-      { fields: ['address', 'hours', 'openHours'], sourceUrl: 'https://map.naver.com/p/entry/place/1722189387', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1722189387', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
