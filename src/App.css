@@ -1696,52 +1696,52 @@ html:has(.sheet[open]) {
   initial-value: 0px;
 }
 
-/* 세로 스크롤 상자: 내용 자체의 위아래 끝을 투명하게 */
-@keyframes scroll-fade-y {
-  0% {
+/*
+ * 세로 스크롤 상자: 내용 자체의 위아래 끝을 투명하게.
+ * 흐려지는 높이는 가려진 만큼만이다(위는 최대 --fade-top-max, 아래는 --fade-bottom-max). animation-range를 비율이 아니라 길이로 잡아서,
+ * 몇 px만 넘칠 때 이미 다 보이는 버튼까지 흐려지지 않는다.
+ */
+@keyframes fade-top {
+  from {
     --fade-top: 0px;
-    --fade-bottom: 96px;
   }
-  8% {
-    --fade-top: 40px;
-  }
-  85% {
-    --fade-bottom: 96px;
-  }
-  100% {
-    --fade-top: 40px;
-    --fade-bottom: 0px;
+  to {
+    --fade-top: var(--fade-top-max);
   }
 }
 
+@keyframes fade-bottom {
+  from {
+    --fade-bottom: var(--fade-bottom-max);
+  }
+  to {
+    --fade-bottom: 0px;
+  }
+}
 
 @keyframes sheet-blur {
-  0%,
-  85% {
+  from {
     opacity: 1;
   }
-  100% {
+  to {
     opacity: 0;
-  }
-}
-
-/* 작은 화면의 시간표: 더 있는 쪽 끝만 살짝 흐리게 */
-@keyframes time-fade {
-  0% {
-    --fade-top: 0px;
-    --fade-bottom: 24px;
-  }
-  100% {
-    --fade-top: 24px;
-    --fade-bottom: 0px;
   }
 }
 
 @supports (animation-timeline: scroll()) {
   .time-hours {
     mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
-    animation: time-fade linear both;
+    --fade-top-max: 24px;
+    --fade-bottom-max: 24px;
+    /* animation으로 줄여 쓰지 않는다. 빌드가 둘을 풀어 쓰며 길이를 auto가 아닌 0s로 바꿔 범위 계산이 틀어진다 */
+    animation-name: fade-top, fade-bottom;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: scroll(self);
+    animation-range:
+      0 var(--fade-top-max),
+      calc(100% - var(--fade-bottom-max)) 100%;
   }
 
   .sheet-body {
@@ -1753,8 +1753,17 @@ html:has(.sheet[open]) {
       rgb(0 0 0 / 0.35) calc(100% - var(--fade-bottom) * 0.4),
       transparent 100%
     );
-    animation: scroll-fade-y linear both;
+    --fade-top-max: 40px;
+    --fade-bottom-max: 96px;
+    /* animation으로 줄여 쓰지 않는다. 빌드가 둘을 풀어 쓰며 길이를 auto가 아닌 0s로 바꿔 범위 계산이 틀어진다 */
+    animation-name: fade-top, fade-bottom;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: scroll(self);
+    animation-range:
+      0 var(--fade-top-max),
+      calc(100% - var(--fade-bottom-max)) 100%;
   }
 
   /*
@@ -1762,7 +1771,7 @@ html:has(.sheet[open]) {
    * 끝까지 내리면 투명해져 마지막 버튼을 가리지 않는다. 스크롤할 게 없으면 보이지 않는다.
    */
   .sheet-body::after {
-    --blur-height: 96px; /* 위 mask가 흐려지는 높이(--fade-bottom)와 같게 */
+    --blur-height: var(--fade-bottom-max); /* 위 mask가 흐려지는 높이와 같게 */
     content: '';
     position: sticky;
     /*
@@ -1781,6 +1790,7 @@ html:has(.sheet[open]) {
     opacity: 0;
     animation: sheet-blur linear both;
     animation-timeline: scroll(nearest);
+    animation-range: calc(100% - var(--blur-height)) 100%;
   }
 
   /* 시간 고르기는 시간표만 스크롤된다. 아래 버튼이 흐려지지 않게 시트 전체의 흐림은 끈다. */

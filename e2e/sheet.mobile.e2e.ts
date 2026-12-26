@@ -276,3 +276,50 @@ test('시트 아래 블러는 바닥에 붙어 있고(중간에 끊긴 선이 �
   expect(end).toBeCloseTo(24, 0)
   await expect.poll(() => body.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('0')
 })
+
+test('시트가 조금만 넘치면 가려진 만큼만 흐려지고, 다 보이는 버튼은 또렷하다', async ({ page }) => {
+  await freezeAt(page, '2026-12-26 23:34')
+  await page.goto('?place=sinsagol-gamjatang')
+  await expect(sheet(page)).toBeVisible()
+  const body = page.locator('dialog.sheet[open] .sheet-body')
+  // 넉넉한 화면에서 내용 전체의 높이를 잰다. 너비가 바뀌어 줄이 다시 나뉜 뒤의 값이어야 한다.
+  await page.setViewportSize({ width: 360, height: 1000 })
+  await expect.poll(() => body.evaluate((e) => e.clientWidth)).toBe(360)
+  await page.evaluate(() => document.fonts.ready)
+  const full = await body.evaluate((e) => e.scrollHeight)
+  const look = () =>
+    body.evaluate((e) => {
+      const s = getComputedStyle(e)
+      return {
+        over: e.scrollHeight - e.clientHeight,
+        top: parseFloat(s.getPropertyValue('--fade-top')),
+        bottom: parseFloat(s.getPropertyValue('--fade-bottom')),
+        blur: Number(getComputedStyle(e, '::after').opacity),
+        // 버튼 아래로 남은 거리. 흐려지는 높이보다 크면 버튼은 또렷하다
+        below: e.getBoundingClientRect().bottom - e.querySelector('.map-button')!.getBoundingClientRect().bottom,
+      }
+    })
+  for (const over of [10, 14, 60, 200]) {
+    // 시트는 화면 높이의 85%까지 커진다
+    await page.setViewportSize({ width: 360, height: Math.round((full - over) / 0.85) })
+    // 크기를 바꾼 뒤와 그 크기로 새로 열었을 때가 같아야 한다
+    if (over !== 14) {
+      await page.goto('?place=sinsagol-gamjatang')
+      await expect(sheet(page)).toBeVisible()
+    }
+    // 글꼴 등에 따라 몇 px 다를 수 있으므로, 넘친 양은 실제로 잰 값을 쓴다
+    await expect.poll(async () => Math.abs((await look()).over - over)).toBeLessThanOrEqual(6)
+    const s = await look()
+    expect(s.over).toBeGreaterThan(0)
+    const hidden = Math.min(s.over, 96)
+    expect(Math.abs(s.bottom - hidden), `${over}px 넘침`).toBeLessThanOrEqual(1)
+    expect(Math.abs(s.blur - hidden / 96)).toBeLessThan(0.02)
+    expect(s.top).toBe(0)
+    if (s.over <= 12) expect(s.bottom).toBeLessThanOrEqual(s.below)
+    // 끝까지 내리면 아래는 또렷하고 위가 흐려진다
+    await body.evaluate((e) => (e.scrollTop = e.scrollHeight))
+    await expect.poll(async () => (await look()).bottom).toBeLessThan(0.5)
+    expect(Math.abs((await look()).top - Math.min(s.over, 40))).toBeLessThanOrEqual(1)
+    await body.evaluate((e) => (e.scrollTop = 0))
+  }
+})
