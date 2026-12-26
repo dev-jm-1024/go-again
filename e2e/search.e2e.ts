@@ -76,3 +76,85 @@ test('검색 주소로 바로 들어와도 열리고, 닫으면 목록이 된다
   await expect(page.getByRole('group', { name: '종류' })).toBeVisible()
   expect(new URL(page.url()).search).toBe('')
 })
+
+test('다시 열면 검색어가 비어 있고, 닫을 때는 새 기록을 남기지 않고 뒤로 간다', async ({ page }) => {
+  await openButton(page).click()
+  await input(page).fill('부대찌개')
+  await page.getByRole('button', { name: '검색 닫기' }).click()
+  await expect(input(page)).toHaveCount(0)
+  // 뒤로 갔으므로 앞으로 가기로 검색이 다시 열린다
+  await page.goForward()
+  await expect(input(page)).toHaveValue('')
+  await page.goBack()
+  await openButton(page).click()
+  await expect(input(page)).toHaveValue('')
+  await expect(page.locator('.count')).toHaveText(/^모두 27곳/)
+})
+
+test('한글을 조합하는 중의 Esc는 검색어를 지우거나 검색을 닫지 않는다', async ({ page }) => {
+  await openButton(page).click()
+  await input(page).fill('부대')
+  // 브라우저마다 다른 두 가지: isComposing이 켜져 있거나, 조합이 먼저 끝나고 keyCode만 229다(Safari)
+  for (const init of [{ isComposing: true, keyCode: 27 }, { isComposing: false, keyCode: 229 }]) {
+    await input(page).evaluate(
+      (el, init) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init })),
+      init,
+    )
+    await expect(input(page)).toHaveValue('부대')
+  }
+  await page.keyboard.press('Escape')
+  await expect(input(page)).toHaveValue('')
+})
+
+test('다른 역 가게만 나와도 어느 역 근처인지 보인다', async ({ page }) => {
+  await openButton(page).click()
+  await input(page).fill('강산')
+  await expect.poll(() => names(page)).toEqual(['강산연탄갈비'])
+  const heading = page.getByRole('heading', { name: /태평역 근처/ })
+  await expect(heading).toHaveClass('list-group')
+  await expect(page.locator('.count')).toHaveText('검색 결과 1곳')
+})
+
+test.describe('아주 빠르게 누를 때', () => {
+  const expectList = async (page: Page) => {
+    await expect(input(page)).toHaveCount(0)
+    await expect(page.locator('.count')).toHaveText(/^모두 16곳/)
+    expect(new URL(page.url()).search).toBe('')
+  }
+
+  test('열자마자 닫기를 눌러도 검색 화면에 갇히지 않는다', async ({ page }) => {
+    await page.evaluate(() => {
+      for (const label of ['가게 이름 검색', '검색 닫기']) document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
+    })
+    await expectList(page)
+  })
+
+  test('열자마자 뒤로 가도 검색 화면에 갇히지 않는다', async ({ page }) => {
+    // 느린 휴대폰처럼 만들고, 주소가 바뀌자마자(화면이 따라오기 전에) 뒤로 간다
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+    await page.evaluate(() => {
+      const push = history.pushState.bind(history)
+      history.pushState = (...args) => {
+        push(...args)
+        history.back()
+      }
+      document.querySelector<HTMLElement>('button[aria-label="가게 이름 검색"]')!.click()
+    })
+    await expect.poll(() => new URL(page.url()).search).toBe('')
+    await expectList(page)
+  })
+
+  test('닫기를 연달아 눌러도 사이트를 나가지 않는다', async ({ page }) => {
+    await openButton(page).click()
+    await expect(page).toHaveURL(/search=1/)
+    // 두 번째 누름이 그려지기 전에 들어온 것처럼 같은 버튼을 두 번 누른다
+    await page.getByRole('button', { name: '검색 닫기' }).evaluate((b: HTMLElement) => {
+      b.click()
+      b.click()
+    })
+    await expectList(page)
+    await page.waitForTimeout(200)
+    await expectList(page)
+  })
+})

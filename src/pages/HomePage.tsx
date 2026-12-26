@@ -17,10 +17,10 @@ import { toSeoulTime, type SeoulTime } from '../openStatus'
 import { publicPath } from '../publicPath'
 import { SEARCH_PARAM, searchByName } from '../search'
 import { linkedPlace, PLACE_PARAM } from '../share'
-import { groupByStation } from '../station'
+import { groupByStation, HOME_STATION } from '../station'
 import { useListState } from '../listState'
 import { hintSeen, markHintSeen, ROW_SWIPE_HINT, takeSwipeHint } from '../swipeHint'
-import { AUDIENCES, type Audience } from '../types'
+import { AUDIENCES, type Audience, type Place } from '../types'
 import type { RecommendLocationState } from './RecommendPage'
 
 /** 목록에서 연 검색인지. 그러면 닫을 때 뒤로 간다. */
@@ -33,8 +33,7 @@ const NARROW = '(max-width: 899px)'
 /** 탭·종류에 맞는 가게(정렬 전) */
 const filterFor = (tab: Audience, kind: KindFilterValue) => places.filter((p) => inTab(p, tab) && (kind === '전체' || p.kind === kind))
 /** 목록에 보이는 순서: 주문할 수 있는 곳 먼저·가나다순, 다른 역은 역별로 아래 */
-const listFor = (tab: Audience, kind: KindFilterValue, now: SeoulTime) =>
-  groupByStation(sortForList(filterFor(tab, kind), now)).flatMap((g) => g.places)
+const inListOrder = (list: Place[], now: SeoulTime) => groupByStation(sortForList(list, now)).flatMap((g) => g.places)
 const hasPlaceholder = places.some((p) => p.placeholder)
 
 /**
@@ -75,7 +74,7 @@ export function HomePage() {
   // 시트를 연 때의 목록 순서(id). 열려 있는 동안 영업 상태가 바뀌어도 이전·다음과 "3/16"이 흔들리지 않게 이 순서를 쓴다.
   // 공유 링크로 처음부터 시트를 열면 그때의 순서로 시작한다(목록에서 열 때는 select가 정한다)
   const [frozenOrder, setFrozenOrder] = useState<string[] | null>(() =>
-    sheetOpen ? listFor(tab, kind, now).map((p) => p.id) : null,
+    sheetOpen ? inListOrder(params.has(SEARCH_PARAM) ? places : filterFor(tab, kind), now).map((p) => p.id) : null,
   )
   const [sheetDir, setSheetDir] = useState<'next' | 'prev' | null>(null)
   const [sheetHint, setSheetHint] = useState(false)
@@ -96,18 +95,31 @@ export function HomePage() {
   if (searchInUrl !== prevSearchInUrl) {
     setPrevSearchInUrl(searchInUrl)
     setSearching(searchInUrl)
-    if (!searchInUrl) {
-      setQuery('')
-      setSheetOpen(false)
-      setFrozenOrder(null)
-    }
+    if (!searchInUrl) setQuery('')
+    // 뒤로·앞으로 가기로 목록과 검색을 오가면 열려 있던 시트를 닫는다(시트의 순서는 이전 화면의 것이다)
+    setSheetOpen(false)
+    setFrozenOrder(null)
   }
 
   // 검색을 닫으면 초점을 검색 버튼으로 돌려준다
   const wasSearching = useRef(searching)
   useEffect(() => {
-    if (wasSearching.current && !searching) searchButton.current?.focus({ preventScroll: true })
+    const closed = wasSearching.current && !searching
     wasSearching.current = searching
+    if (!closed) return
+    const focusButton = () => searchButton.current?.focus({ preventScroll: true })
+    // 시트를 연 채 뒤로 갔으면 시트가 다 닫힌 뒤에 옮긴다. 그 전에는 시트 밖에 초점을 줄 수 없다.
+    const sheet = document.querySelector('dialog[open]')
+    if (!sheet) {
+      focusButton()
+      return
+    }
+    // 시트를 연 줄이 목록에 남아 있으면 브라우저가 그 줄로 초점을 돌려준다. 줄이 사라졌을 때만 옮긴다.
+    const onClose = () => {
+      if (document.activeElement === document.body) focusButton()
+    }
+    sheet.addEventListener('close', onClose, { once: true })
+    return () => sheet.removeEventListener('close', onClose)
   }, [searching])
 
   // 공유 링크의 ?place=는 읽은 뒤 주소에서 지운다(뒤로 가기·새로고침 때 다시 열리지 않게)
@@ -168,12 +180,18 @@ export function HomePage() {
     // iOS는 누른 순간에 바로 초점을 줘야 자판을 띄운다. 주소가 바뀌기를 기다리지 않고 검색창을 먼저 그린다.
     flushSync(() => setSearching(true))
     searchInput.current?.focus()
-    setParams({ [SEARCH_PARAM]: '1' }, { state: { fromList: true } satisfies SearchLocationState })
+    // flushSync: 주소도 바로 반영한다. 늦게 반영되면 그 사이에 닫았을 때 주소가 바뀐 것을 몰라 검색 화면에 갇힌다.
+    setParams({ [SEARCH_PARAM]: '1' }, { state: { fromList: true } satisfies SearchLocationState, flushSync: true })
   }
 
   // 앱 안에서 열었으면 이전 기록(목록)으로, 검색 주소로 바로 들어왔으면 목록으로 바꾼다
   const closeSearch = () => {
     setSwipedId(null)
+    // 주소가 바뀌기를 기다리지 않고 바로 닫는다. 닫기 버튼이 곧장 사라져, 빠르게 두 번 눌러도 뒤로 가기는 한 번만 된다.
+    flushSync(() => {
+      setSearching(false)
+      setQuery('')
+    })
     if ((location.state as SearchLocationState | null)?.fromList) navigate(-1)
     else setParams({}, { replace: true })
   }
@@ -304,17 +322,17 @@ export function HomePage() {
                   {/* 아래에 따로 묶인 다른 역 가게도 센다는 것을 적어 둔다 */}
                   {groups.length > 1 &&
                     ` (${groups
-                      .slice(1)
+                      .filter((g) => g.station !== HOME_STATION)
                       .map((g) => `${g.station} ${g.places.length}곳`)
                       .join(', ')} 포함)`}
                 </p>
               </div>
 
             {visible.length > 0 ? (
-              groups.map((g, gi) => (
+              groups.map((g) => (
               <Fragment key={g.station}>
-              {/* 기준 역 묶음은 목록 맨 위라 제목을 보이지 않게 두고, 화면 낭독기의 제목 목록에는 넣는다 */}
-              <h2 className={gi > 0 ? 'list-group' : 'visually-hidden'}>
+              {/* 기준 역 묶음은 제목을 보이지 않게 두고, 화면 낭독기의 제목 목록에는 넣는다. 다른 역은 맨 위에 와도(검색) 보인다 */}
+              <h2 className={g.station === HOME_STATION ? 'visually-hidden' : 'list-group'}>
                 {g.station} 근처 <span className="list-group-count">{g.places.length}곳</span>
               </h2>
               <ul className="list">

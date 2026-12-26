@@ -45,8 +45,8 @@ export function SearchBar({ inputRef, value, onChange, onClose }: Props) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
-            // 한글을 조합하는 중의 Esc는 조합을 취소하는 키다
-            if (e.key !== 'Escape' || e.nativeEvent.isComposing) return
+            // 한글을 조합하는 중의 Esc는 조합을 취소하는 키다. Safari는 조합을 먼저 끝내고 keydown을 보낼 수 있어 229(조합 중인 키)도 본다.
+            if (e.key !== 'Escape' || e.nativeEvent.isComposing || e.keyCode === 229) return
             e.preventDefault()
             if (value) clear()
             else onClose()
