@@ -897,6 +897,37 @@ html:has(.sheet[open]) {
   overflow: hidden;
 }
 
+/*
+ * 비워 둔 스크롤바 자리(index.css의 scrollbar-gutter)는 시트의 어두운 바탕이 덮지 못하고 html의 바탕색이 보인다.
+ * 시트가 열린 동안 html만 바탕과 같은 어둡기로 바꿔 흰 띠가 남지 않게 한다. 본문은 body의 흰 바탕이 가린다.
+ * 스크롤바가 자리를 차지하는 마우스 환경에서만 한다(iOS Safari는 html의 색을 도구 막대에 쓴다).
+ */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    transition: background-color var(--sheet-out);
+  }
+
+  body {
+    background: #fff;
+  }
+
+  html:has(.sheet[open]:not([data-closing])) {
+    background: #999; /* 흰색 위 검정 40% */
+    transition: background-color var(--sheet-in);
+  }
+
+  html:has(.choice-sheet[open]:not([data-closing])) {
+    background: #474747; /* 흰색 위 검정 72% */
+  }
+}
+
+/* 넓은 화면의 시간 고르기는 뒤를 어둡게 하지 않는다 */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  html:has(.time-sheet[open]:not([data-closing])) {
+    background: #fff;
+  }
+}
+
 .sheet {
   position: fixed;
   inset: auto 0 0;

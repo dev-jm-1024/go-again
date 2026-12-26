@@ -34,3 +34,21 @@ test('창을 열고 닫거나 결과가 짧아져도 화면이 옆으로 움직�
   await expect(page.locator('.empty')).toBeVisible()
   expect(await edges()).toEqual(before)
 })
+
+test('시트가 열리면 비워 둔 스크롤바 자리도 뒤 화면과 같은 어둡기가 된다', async ({ page }) => {
+  await skipHints(page)
+  await freezeAt(page, '2026-12-15 16:10')
+  const colors = () => page.evaluate(() => [document.documentElement, document.body].map((e) => getComputedStyle(e).backgroundColor))
+  const [white, dimmed] = ['rgb(255, 255, 255)', 'rgb(153, 153, 153)']
+  await page.goto('')
+  await page.getByRole('button', { name: '지역' }).click()
+  await expect.poll(colors).toEqual([dimmed, white])
+  await page.keyboard.press('Escape')
+  await expect.poll(colors).toEqual([white, white])
+  // 넓은 화면의 시간 고르기는 뒤를 어둡게 하지 않으므로 그대로다
+  await page.goto('?search=1')
+  await page.getByRole('button', { name: '직접' }).click()
+  await expect(page.locator('dialog.time-sheet[open]')).toBeVisible()
+  await page.waitForTimeout(400)
+  expect(await colors()).toEqual([white, white])
+})
