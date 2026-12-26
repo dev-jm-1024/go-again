@@ -1,4 +1,5 @@
 import { useRef, type MouseEvent, type PointerEvent } from 'react'
+import { displayName } from '../listOrder'
 import { buildRouteLink, detectMobilePlatform, watchIosFallback } from '../naverMap'
 import type { SeoulTime } from '../openStatus'
 import { placeStatus, placeTodayHours } from '../placeStatus'
@@ -11,6 +12,8 @@ const ACTION_WIDTH = 88
 
 interface Props {
   place: Place
+  /** 짧은 이름 대신 전체 상호명을 보인다(검색 결과. 이름의 어디가 맞았는지 알 수 있게) */
+  fullName: boolean
   /** 넓은 화면에서 오른쪽 카드에 보이는 장소인지 */
   selected: boolean
   /** 좁은 화면이면 누를 때 시트가 열린다 */
@@ -26,7 +29,7 @@ interface Props {
   onPeekEnd: () => void
 }
 
-export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
+export function PlaceListItem({ place, fullName, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
   const status = placeStatus(place, now)
   // 휴대폰이고 좌표가 있을 때만 밀어서 길찾기를 쓸 수 있다
   const route = opensSheet ? buildRouteLink(place, platform, window.location.origin) : null
@@ -148,7 +151,7 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
       >
         <PlaceTile place={place} size="m" />
         <span className="row-text">
-          <span className="row-name">{place.listName ?? place.name}</span>
+          <span className="row-name">{fullName ? place.name : displayName(place)}</span>
           <span className="row-sub">
             {/* 요일마다 시간이 달라 요약과 오늘 상태가 어긋나 보이지 않게, 오늘 영업시간을 보여 준다 */}
             {place.category} · {placeTodayHours(place, now) ?? place.hoursSummary}

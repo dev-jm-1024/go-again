@@ -22,11 +22,81 @@
   font-weight: 700;
 }
 
+/* 메인 오른쪽 위 검색(돋보기). "지역" 왼쪽에 붙는다 */
+.search-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.search-button:hover,
+.search-button:active {
+  background: var(--grey-100);
+}
+
+/* 검색 중: 위쪽 막대가 뒤로 가기 + 검색창이 된다 */
+.search-form {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+  margin-left: 4px;
+}
+
+.search-input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 44px 0 16px;
+  appearance: none;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 14px;
+  /* 16px보다 작으면 iOS가 화면을 확대한다 */
+  font: inherit;
+  font-size: 16px;
+  color: var(--grey-900);
+}
+
+.search-input::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+
+/* 브라우저가 그리는 지우기 버튼 대신 .search-clear를 쓴다 */
+.search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 14px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
 /* 메인 오른쪽 위 "지역". 글자 끝이 본문 오른쪽 선에 맞게 안쪽 여백만큼 밖으로 뺀다 */
 .region-button {
   min-width: 44px;
   min-height: 44px;
-  margin-left: auto;
   margin-right: -10px;
   padding: 0 10px;
   background: none;
@@ -152,6 +222,15 @@
 .list-area {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* 검색 중에는 제목·탭·종류가 없어 결과가 검색창 바로 아래에서 시작한다 */
+.layout[data-searching] {
+  margin-top: 0;
+}
+
+.layout[data-searching] .results-head {
+  margin-top: 0;
 }
 
 /* 누구와 갈지: 세그먼트 */

@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { inTab } from '../audience'
 import { KindFilter, type KindFilterValue } from '../components/KindFilter'
 import { PlaceDetail } from '../components/PlaceDetail'
@@ -8,18 +8,25 @@ import { PlaceListItem } from '../components/PlaceListItem'
 import { PlaceSheet } from '../components/PlaceSheet'
 import { RegionSheet } from '../components/RegionSheet'
 import { ScrollTopButton } from '../components/ScrollTopButton'
+import { SearchBar } from '../components/SearchBar'
 import { places } from '../data/places'
 import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
 import { toSeoulTime, type SeoulTime } from '../openStatus'
 import { publicPath } from '../publicPath'
+import { SEARCH_PARAM, searchByName } from '../search'
 import { linkedPlace, PLACE_PARAM } from '../share'
 import { groupByStation } from '../station'
 import { useListState } from '../listState'
 import { hintSeen, markHintSeen, ROW_SWIPE_HINT, takeSwipeHint } from '../swipeHint'
 import { AUDIENCES, type Audience } from '../types'
 import type { RecommendLocationState } from './RecommendPage'
+
+/** 목록에서 연 검색인지. 그러면 닫을 때 뒤로 간다. */
+interface SearchLocationState {
+  fromList: true
+}
 
 const NARROW = '(max-width: 899px)'
 
@@ -54,6 +61,7 @@ export function HomePage() {
   // 탭·종류는 페이지를 오가도 남도록 RootLayout이 가진다
   const { tab, setTab, kind, setKind } = useListState()
   const navigate = useNavigate()
+  const location = useLocation()
   const narrow = useMediaQuery(NARROW)
   const now = toSeoulTime(useNow())
   // 공유 링크(?place=id)로 들어왔으면 그 가게를 연 채로 시작한다(탭은 RootLayout이 맞춘다)
@@ -76,6 +84,31 @@ export function HomePage() {
   const [swipedId, setSwipedId] = useState<string | null>(null)
   // 처음 한 번: 길찾기를 쓸 수 있는(좌표가 있는) 첫 줄이 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다(휴대폰에서만 실제로 움직인다)
   const [rowHint, setRowHint] = useState(() => !hintSeen(ROW_SWIPE_HINT))
+
+  // 상호명 검색. 탭·종류와 상관없이 전체에서 찾고, 닫으면 보던 탭·종류로 돌아간다.
+  // 뒤로 가기로 닫히게 주소(?search)를 따르되, 열 때는 주소보다 먼저 켠다(openSearch).
+  const searchInUrl = params.has(SEARCH_PARAM)
+  const [prevSearchInUrl, setPrevSearchInUrl] = useState(searchInUrl)
+  const [searching, setSearching] = useState(searchInUrl)
+  const [query, setQuery] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  const searchButton = useRef<HTMLButtonElement>(null)
+  if (searchInUrl !== prevSearchInUrl) {
+    setPrevSearchInUrl(searchInUrl)
+    setSearching(searchInUrl)
+    if (!searchInUrl) {
+      setQuery('')
+      setSheetOpen(false)
+      setFrozenOrder(null)
+    }
+  }
+
+  // 검색을 닫으면 초점을 검색 버튼으로 돌려준다
+  const wasSearching = useRef(searching)
+  useEffect(() => {
+    if (wasSearching.current && !searching) searchButton.current?.focus({ preventScroll: true })
+    wasSearching.current = searching
+  }, [searching])
 
   // 공유 링크의 ?place=는 읽은 뒤 주소에서 지운다(뒤로 가기·새로고침 때 다시 열리지 않게)
   useEffect(() => {
@@ -105,7 +138,7 @@ export function HomePage() {
   }, [swipedId])
 
   // 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순(listOrder.ts)
-  const sorted = sortForList(filterFor(tab, kind), now)
+  const sorted = sortForList(searching ? searchByName(places, query) : filterFor(tab, kind), now)
   const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
   const groups = groupByStation(filtered)
@@ -128,6 +161,28 @@ export function HomePage() {
     if (next === kind) return
     setSwipedId(null)
     transition(() => setKind(next))
+  }
+
+  const openSearch = () => {
+    setSwipedId(null)
+    // iOS는 누른 순간에 바로 초점을 줘야 자판을 띄운다. 주소가 바뀌기를 기다리지 않고 검색창을 먼저 그린다.
+    flushSync(() => setSearching(true))
+    searchInput.current?.focus()
+    setParams({ [SEARCH_PARAM]: '1' }, { state: { fromList: true } satisfies SearchLocationState })
+  }
+
+  // 앱 안에서 열었으면 이전 기록(목록)으로, 검색 주소로 바로 들어왔으면 목록으로 바꾼다
+  const closeSearch = () => {
+    setSwipedId(null)
+    if ((location.state as SearchLocationState | null)?.fromList) navigate(-1)
+    else setParams({}, { replace: true })
+  }
+
+  const changeQuery = (next: string) => {
+    setSwipedId(null)
+    // 넓은 화면의 카드는 새 결과의 맨 위 가게를 보여 준다
+    setSelectedId(null)
+    setQuery(next)
   }
 
   const select = (id: string) => {
@@ -173,14 +228,31 @@ export function HomePage() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <span className="brand">모란 맛집</span>
-          <button type="button" className="region-button" aria-haspopup="dialog" onClick={() => setRegionOpen(true)}>
-            지역
-          </button>
+          {searching ? (
+            <SearchBar inputRef={searchInput} value={query} onChange={changeQuery} onClose={closeSearch} />
+          ) : (
+            <>
+              <span className="brand">모란 맛집</span>
+              <button ref={searchButton} type="button" className="search-button" aria-label="가게 이름 검색" onClick={openSearch}>
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
+                  <path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+              </button>
+              <button type="button" className="region-button" aria-haspopup="dialog" onClick={() => setRegionOpen(true)}>
+                지역
+              </button>
+            </>
+          )}
         </div>
       </header>
 
       <main className="main">
+        {searching ? (
+          <h1 id="page-title" className="visually-hidden" tabIndex={-1}>
+            가게 이름 검색
+          </h1>
+        ) : (
         <div className="hero">
           <div className="hero-text">
           <h1 id="page-title" className="title" tabIndex={-1}>
@@ -199,9 +271,12 @@ export function HomePage() {
             <img className="hero-art-sub" src={publicPath('emoji/hot-beverage.svg')} alt="" width="40" height="40" />
           </div>
         </div>
+        )}
 
-        <div className="layout">
+        <div className="layout" data-searching={searching || undefined}>
           <section className="list-area" aria-label="장소 목록">
+            {!searching && (
+              <>
             <div className="segment" role="group" aria-label="누구와 갈지" data-active={tab}>
               <span className="segment-thumb" aria-hidden="true" />
               {AUDIENCES.map((a) => (
@@ -219,11 +294,13 @@ export function HomePage() {
             </div>
 
             <KindFilter value={kind} onChange={pickKind} onRecommend={openRecommend} />
+              </>
+            )}
 
             <div className="results">
               <div className="results-head">
                 <p className="count" aria-live="polite">
-                  모두 {visible.length}곳
+                  {searching && query.trim() ? '검색 결과' : '모두'} {visible.length}곳
                   {/* 아래에 따로 묶인 다른 역 가게도 센다는 것을 적어 둔다 */}
                   {groups.length > 1 &&
                     ` (${groups
@@ -245,6 +322,7 @@ export function HomePage() {
                   <PlaceListItem
                     key={place.id}
                     place={place}
+                    fullName={searching}
                     selected={place.id === detail?.id}
                     opensSheet={narrow}
                     onSelect={() => select(place.id)}
@@ -262,7 +340,17 @@ export function HomePage() {
               </Fragment>
               ))
             ) : (
-              <p className="empty">이 종류로 적어 둔 곳이 아직 없어요.</p>
+              <p className="empty">
+                {searching ? (
+                  <>
+                    “{query.trim()}”에 맞는 가게 이름이 없어요.
+                    <br />
+                    메뉴 말고 가게 이름으로 찾아 주세요.
+                  </>
+                ) : (
+                  '이 종류로 적어 둔 곳이 아직 없어요.'
+                )}
+              </p>
             )}
             </div>
           </section>
