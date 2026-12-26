@@ -35,5 +35,49 @@ export function matchesName(name: string, query: string): boolean {
   return syllables.some((_, i) => syllables.slice(i).join('').startsWith(q)) || q === ''
 }
 
-/** 상호명 검색. 탭과 종류는 보지 않는다. 목록용 짧은 이름이 아니라 전체 상호명에서 찾는다. */
-export const searchByName = (list: Place[], query: string): Place[] => list.filter((p) => matchesName(p.name, query))
+/** 천지인 자판에서 홀소리를 만드는 순서. 예: 'ㅐ'는 ㅣ → ㅏ(ㅣㆍ) → ㅐ(ㅣㆍㅣ) */
+const CHEONJIIN: Record<string, string> = {
+  ㅏ: 'ㅣㆍ', ㅐ: 'ㅣㆍㅣ', ㅑ: 'ㅣㆍㆍ', ㅒ: 'ㅣㆍㆍㅣ', ㅓ: 'ㆍㅣ', ㅔ: 'ㆍㅣㅣ', ㅕ: 'ㆍㆍㅣ', ㅖ: 'ㆍㆍㅣㅣ',
+  ㅗ: 'ㆍㅡ', ㅛ: 'ㆍㆍㅡ', ㅜ: 'ㅡㆍ', ㅠ: 'ㅡㆍㆍ',
+  // 아래아는 자판마다 다른 글자로 들어온다(U+119E, U+11A2)
+  '\u119e': 'ㆍ', '\u11a2': 'ㆍㆍ',
+}
+/** 같은 글쇠를 거듭 눌러 바꾸는 닿소리. 예: ㅈ → ㅊ → ㅉ */
+const SAME_KEY = ['ㄱㅋㄲ', 'ㄴㄹ', 'ㄷㅌㄸ', 'ㅂㅍㅃ', 'ㅅㅎㅆ', 'ㅈㅊㅉ', 'ㅇㅁ']
+
+const cheonjiinStrokes = (char: string) => [...strokes(char)].map((j) => CHEONJIIN[j] ?? j).join('')
+
+/** text가 q로 시작하는지. 마지막 닿소리는 같은 글쇠를 더 눌러 바뀔 수 있는 것도 맞는 것으로 본다. */
+function startsWhileTyping(text: string, q: string): boolean {
+  const last = q[q.length - 1]
+  const next = text[q.length - 1]
+  if (next === undefined || !text.startsWith(q.slice(0, -1))) return false
+  const key = SAME_KEY.find((k) => k.includes(last))
+  return next === last || (!!key && key.indexOf(next) > key.indexOf(last))
+}
+
+/**
+ * 천지인 자판으로 치는 중간의 글자가 이 상호명으로 이어질 수 있는지. '부대'를 치면 부디 → 부다 → 부대로 바뀌는데,
+ * matchesName만으로는 그 사이에 결과가 사라졌다 나타난다.
+ */
+export function mayBecomeName(name: string, query: string): boolean {
+  const typed = chars(query)
+  if (typed.length === 0) return true
+  if (typed.every((c) => /[ㄱ-ㅎ]/.test(c))) {
+    const initials = chars(name).map((c) => strokes(c)[0]).join('')
+    const q = typed.map(strokes).join('')
+    return [...initials].some((_, i) => startsWhileTyping(initials.slice(i), q))
+  }
+  const q = typed.map(cheonjiinStrokes).join('')
+  const syllables = chars(name).map(cheonjiinStrokes)
+  return syllables.some((_, i) => startsWhileTyping(syllables.slice(i).join(''), q))
+}
+
+/**
+ * 상호명 검색. 탭과 종류는 보지 않는다. 목록용 짧은 이름이 아니라 전체 상호명에서 찾는다.
+ * 맞는 곳이 하나도 없을 때만 천지인으로 치는 중간인지 본다(늘 보면 '디'에 '다…'까지 섞인다).
+ */
+export function searchByName(list: Place[], query: string): Place[] {
+  const exact = list.filter((p) => matchesName(p.name, query))
+  return exact.length > 0 ? exact : list.filter((p) => mayBecomeName(p.name, query))
+}

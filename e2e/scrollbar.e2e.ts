@@ -43,7 +43,14 @@ test('시트가 열리면 비워 둔 스크롤바 자리도 뒤 화면과 같은
   await page.goto('')
   await page.getByRole('button', { name: '지역' }).click()
   await expect.poll(colors).toEqual([dimmed, white])
-  await page.keyboard.press('Escape')
+  // 닫히는 동안에도 어두운 바탕과 같은 빠르기로 밝아진다
+  const speeds = await page.evaluate(async () => {
+    const d = document.querySelector('dialog.sheet[open]')!
+    d.dispatchEvent(new Event('cancel', { cancelable: true }))
+    while (!d.hasAttribute('data-closing')) await new Promise(requestAnimationFrame)
+    return [getComputedStyle(document.documentElement), getComputedStyle(d, '::backdrop')].map((s) => s.transitionDuration)
+  })
+  expect(speeds[0]).toBe(speeds[1])
   await expect.poll(colors).toEqual([white, white])
   // 넓은 화면의 시간 고르기는 뒤를 어둡게 하지 않으므로 그대로다
   await page.goto('?search=1')

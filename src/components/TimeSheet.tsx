@@ -85,6 +85,11 @@ export function TimeSheet({ open, onClose, value, now, countFor, onApply, onClos
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
+    // 시간표 밖에서 마우스를 놓으면 pointerup이 오지 않는다. 누르지 않은 채 움직이면 끝난 것으로 본다.
+    if (e.buttons === 0) {
+      cancelDrag()
+      return
+    }
     const h = hourAt(e.clientX, e.clientY)
     if (h === null || (!d.moved && h === d.from)) return
     if (!d.moved) {
@@ -123,6 +128,7 @@ export function TimeSheet({ open, onClose, value, now, countFor, onApply, onClos
     const el = hoursRef.current
     const sheet = el?.closest('.sheet-body')
     if (!el || !sheet || !open) return
+    drag.current = null
     // 아주 낮은 화면에서는 시간표가 아니라 시트 전체가 스크롤된다(App.css)
     const measure = () => setScrollable([el, sheet].some((e) => e.scrollHeight > e.clientHeight + 1))
     const observer = new ResizeObserver(measure)

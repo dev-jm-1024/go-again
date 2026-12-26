@@ -919,6 +919,11 @@ html:has(.sheet[open]) {
   html:has(.choice-sheet[open]:not([data-closing])) {
     background: #474747; /* 흰색 위 검정 72% */
   }
+
+  /* 닫힐 때는 어두운 바탕과 같은 빠르기로 밝아진다 */
+  html:has(.sheet[open][data-closing]) {
+    transition: background-color var(--sheet-close);
+  }
 }
 
 /* 넓은 화면의 시간 고르기는 뒤를 어둡게 하지 않는다 */
@@ -1114,6 +1119,8 @@ html:has(.sheet[open]) {
   height: 36px;
   margin: 0 6px;
   border-radius: 12px;
+  /* 글자를 크게 해도 '20시'가 두 줄로 나뉘지 않게 */
+  white-space: nowrap;
 }
 
 .time-hour:disabled {
@@ -1212,6 +1219,11 @@ html:has(.sheet[open]) {
   .time-sheet .time-section {
     flex-shrink: 0;
     min-height: 0;
+  }
+
+  /* 시간표를 밀어도 시트가 스크롤되게 한다 */
+  .time-hours {
+    overscroll-behavior: auto;
   }
 
   .time-actions {

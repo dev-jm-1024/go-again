@@ -73,6 +73,8 @@ export function HomePage() {
   const [selectedId, setSelectedId] = useState<string | null>(linkedId)
   // 좁은 화면: 시트에 보일 장소와 열림 여부. 닫히는 동안 내용이 남도록 둘을 나눈다.
   const [sheetId, setSheetId] = useState<string | null>(linkedId)
+  // 시트를 연 때 고른 시간. 뒤로 가기로 검색과 함께 닫힐 때도 시트가 다 내려갈 때까지 내용이 바뀌지 않게 따로 둔다.
+  const [sheetWhen, setSheetWhen] = useState<When | null>(null)
   const [sheetOpen, setSheetOpen] = useState(() => narrow && !!linkedId)
   // 시트를 연 때의 목록 순서(id). 열려 있는 동안 영업 상태가 바뀌어도 이전·다음과 "3/16"이 흔들리지 않게 이 순서를 쓴다.
   // 공유 링크로 처음부터 시트를 열면 그때의 순서로 시작한다(목록에서 열 때는 select가 정한다)
@@ -263,6 +265,7 @@ export function HomePage() {
   const select = (id: string) => {
     if (narrow) {
       setSheetId(id)
+      setSheetWhen(when)
       setSheetDir(null)
       // 넘겨 볼 가게가 있을 때, 처음 한 번만 좌우로 밀기 안내를 보여 준다
       if (visible.length > 1 && takeSwipeHint()) setSheetHint(true)
@@ -287,8 +290,8 @@ export function HomePage() {
 
   const sheetPlace = places.find((p) => p.id === sheetId) ?? null
   // "지금"은 상세의 영업 상태가 이미 알려 주므로 시간을 골랐을 때만 덧붙인다
-  const visitInfo = (place: Place | null | undefined) =>
-    searching && place && when && when !== 'now' ? { label: visitLabel(when, now), ...visitFit(place, when, now) } : undefined
+  const visitInfo = (place: Place | null | undefined, at: When | null) =>
+    place && at && at !== 'now' ? { label: visitLabel(at, now), ...visitFit(place, at, now) } : undefined
   // 시트의 이전·다음은 지금 보이는 목록(탭·필터 적용) 안에서 돌고, 끝에서는 반대쪽 끝으로 간다
   // 열려 있는 동안 시간이 흘러 가게의 묶음이 바뀌어도 순서가 흔들리지 않게, 시트를 연 때의 순서를 쓴다
   const sheetIds = frozenOrder ?? visible.map((p) => p.id)
@@ -453,7 +456,7 @@ export function HomePage() {
             </div>
           </section>
 
-          {!narrow && detail && <PlaceDetail place={detail} visit={visitInfo(detail)} />}
+          {!narrow && detail && <PlaceDetail place={detail} visit={visitInfo(detail, when)} />}
         </div>
       </main>
 
@@ -478,7 +481,7 @@ export function HomePage() {
       {/* 넓은 화면으로 바뀌면 시트를 닫는다 */}
       <PlaceSheet
         place={sheetPlace}
-        visit={visitInfo(sheetPlace)}
+        visit={visitInfo(sheetPlace, sheetWhen)}
         open={narrow && sheetOpen}
         onClose={() => {
           setSheetOpen(false)

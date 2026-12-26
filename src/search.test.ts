@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { places } from './data/places'
 import { displayName } from './listOrder'
-import { matchesName, searchByName } from './search'
+import { matchesName, mayBecomeName, searchByName } from './search'
 
 const names = (query: string) => searchByName(places, query).map(displayName).sort()
 
@@ -69,5 +69,41 @@ describe('searchByName', () => {
       expect(searchByName(places, p.name)).toContain(p)
       expect(searchByName(places, displayName(p))).toContain(p)
     }
+  })
+})
+
+describe('천지인 자판', () => {
+  test('치는 동안의 모든 단계에서 결과가 비지 않는다', () => {
+    const typing = {
+      부대찌개: ['ㅂ', '브', '부', '붇', '부디', '부다', '부대', '부댖', '부댗', '부대ㅉ', '부대찌', '부대찍', '부대찌기', '부대찌가', '부대찌개'],
+      서울삼겹살: ['ㅅ', 'ㅅㆍ', '서', '성', '서으', '서우', '서운', '서울', '서욼', '서울시', '서울사', '서울상', '서울삼'],
+      소질: ['ㅅ', 'ㅅㆍ', '소', '솢', '소지', '소진', '소질'],
+      모젤온더테이블: ['ㅇ', 'ㅁ', 'ㅁㆍ', '모', '몾', '모ㅈㆍ', '모저', '모제', '모젠', '모젤'],
+    }
+    for (const [target, steps] of Object.entries(typing)) {
+      for (const step of steps) {
+        const p = places.find((x) => x.name.includes(target))!
+        expect(names(step), `${target}: ${step}`).not.toEqual([])
+        // 정확히 맞는 다른 가게가 없으면 치려던 가게가 나온다
+        if (!places.some((x) => matchesName(x.name, step))) expect(names(step), `${target}: ${step}`).toContain(displayName(p))
+      }
+      expect(names(steps.at(-1)!)).toContain(displayName(places.find((x) => x.name.includes(target))!))
+    }
+  })
+
+  test('아래아(ㆍ)는 자판마다 다른 글자로 들어온다', () => {
+    for (const dot of ['ㆍ', '\u119e']) expect(names(`ㅅ${dot}`), dot).toContain('소질')
+    expect(mayBecomeName('여기는', 'ㅇ\u11a2')).toBe(true)
+    expect(mayBecomeName('소질', 'ㅅ\u11a2')).toBe(false)
+  })
+
+  test('정확히 맞는 곳이 있으면 치는 중간의 후보는 섞지 않는다', () => {
+    // '키'는 '카'로 이어질 수 있지만 '키모'가 있으므로 칸도카레는 나오지 않는다
+    expect(mayBecomeName('칸도카레', '키')).toBe(true)
+    expect(names('키')).not.toContain('칸도카레')
+  })
+
+  test('다른 글자로 이어질 수 없으면 찾지 않는다', () => {
+    for (const q of ['돈까스', '없는가게', '부디찌개', '키레']) expect(names(q), q).toEqual([])
   })
 })

@@ -208,3 +208,24 @@ test('시간으로 찾았으면 상세도 그 시간의 결과를 먼저 보여 
   await chip(page, '지금').click()
   await expect(lines).toHaveText([/^영업 끝/])
 })
+
+test('직접: 마우스를 시간표 밖에서 놓으면, 다시 지나가기만 해서는 고른 시간이 바뀌지 않는다', async ({ page }) => {
+  await chip(page, '직접').click()
+  const picked = dialog(page).locator('.time-picked strong')
+  await expect.poll(() => dialog(page).evaluate((d) => getComputedStyle(d).opacity)).toBe('1')
+  const at = async (h: number) => {
+    const b = (await hour(page, h).boundingBox())!
+    return [b.x + b.width / 2, b.y + b.height / 2] as const
+  }
+  const day = (await dialog(page).getByRole('button', { name: '목요일 17일' }).boundingBox())!
+  // 내일로 바꿔 첫 줄(12시)에서 누르고 바로 위 날짜 칸에서 놓는다
+  await dialog(page).getByRole('button', { name: '수요일 16일' }).click()
+  await page.mouse.move(...(await at(12)))
+  await page.mouse.down()
+  await page.mouse.move(day.x + day.width / 2, day.y + day.height / 2)
+  await page.mouse.up()
+  const before = await picked.innerText()
+  await page.mouse.move(...(await at(18)), { steps: 5 })
+  await page.mouse.move(...(await at(23)), { steps: 5 })
+  await expect(picked).toHaveText(before)
+})

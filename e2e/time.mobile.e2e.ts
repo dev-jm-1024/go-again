@@ -155,6 +155,13 @@ for (const [width, height] of [[375, 380], [844, 340], [932, 380]]) {
     for (const b of buttons) await expect(b).toBeInViewport({ ratio: 1 })
     const body = sheet(page).locator('.sheet-body')
     await expect(hours(page)).toHaveAttribute('data-scrollable', 'true')
+    // 시간표 위에서 밀어도 시트가 스크롤된다
+    await body.evaluate((e) => (e.scrollTop = 0))
+    const start = await center(page, 17)
+    const y = Math.min(start.y, height - 100)
+    await dragThrough(page, [{ x: start.x, y }, { x: start.x, y: y - 120 }])
+    await expect.poll(() => body.evaluate((e) => e.scrollTop)).toBeGreaterThan(30)
+    await expect(picked(page)).toHaveText('16:00 ~ 17:00')
     await body.evaluate((e) => (e.scrollTop = e.scrollHeight))
     for (const b of buttons) await expect(b).toBeInViewport({ ratio: 1 })
     // 끝까지 내리면 시간표의 마지막 줄이 버튼에 가려지지 않는다
@@ -162,3 +169,24 @@ for (const [width, height] of [[375, 380], [844, 340], [932, 380]]) {
     await expect(picked(page)).toHaveText('21:00 ~ 24:00')
   })
 }
+
+test('시간으로 찾은 상세를 연 채 뒤로 가도, 시트가 내려가는 동안 내용이 바뀌지 않는다', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: '가게 검색' }).tap()
+  await page.getByRole('button', { name: '저녁' }).tap()
+  await rowButton(page, 0).tap()
+  const lines = page.locator('dialog.sheet .status')
+  await expect(lines).toHaveCount(2)
+  // 닫히는 동안의 줄 수를 프레임마다 모은다
+  const seen = page.evaluate(async () => {
+    const d = document.querySelector<HTMLDialogElement>('dialog.sheet[open]')!
+    const counts = new Set<number>()
+    for (const t = performance.now(); d.open && performance.now() - t < 3000; ) {
+      counts.add(d.querySelectorAll('.status').length)
+      await new Promise(requestAnimationFrame)
+    }
+    return { counts: [...counts], open: d.open }
+  })
+  await page.goBack()
+  expect(await seen).toEqual({ counts: [2], open: false })
+})
