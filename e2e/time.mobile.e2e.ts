@@ -77,6 +77,29 @@ test('이웃한 두 시간의 강조 상자는 떨어져 있고, 누르는 영�
   expect(a.target).toBeGreaterThanOrEqual(44)
 })
 
+test('"닫기" 글자의 끝이 아래 요소들의 오른쪽 끝과 맞고, 배경이 없다', async ({ page }) => {
+  const check = (dialog: string, below: string) =>
+    page.locator(dialog).evaluate((d, below) => {
+      const close = d.querySelector('.sheet-close')!
+      const text = document.createRange()
+      text.selectNodeContents(close)
+      return {
+        aligned: Math.abs(text.getBoundingClientRect().right - d.querySelector(below)!.getBoundingClientRect().right) < 1,
+        background: getComputedStyle(close).backgroundColor,
+      }
+    }, below)
+  const good = { aligned: true, background: 'rgba(0, 0, 0, 0)' }
+  await openSheet(page)
+  await sheet(page).locator('.sheet-close').hover()
+  expect(await check('dialog.time-sheet[open]', '.time-days')).toEqual(good)
+  await sheet(page).locator('.sheet-close').tap()
+  await expect(sheet(page)).toHaveCount(0)
+  // 가게 상세 시트도 같다
+  await rowButton(page, 0).tap()
+  await expect(page.locator('#sheet-title')).toBeVisible()
+  expect(await check('dialog.sheet[open]', '.facts')).toEqual(good)
+})
+
 test('끌어서 고른다: 옆으로, 거꾸로, 다음 줄까지', async ({ page }) => {
   await openSheet(page)
   await dragThrough(page, [await center(page, 16), await center(page, 19)])

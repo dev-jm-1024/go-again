@@ -949,7 +949,7 @@ html:has(.sheet[open]) {
 
 /* 시간 직접 고르기 */
 .time-sheet .sheet-body {
-  --sheet-gap: 16px;
+  --sheet-gap: 20px;
 }
 
 /* 작은 화면을 넉넉히 쓴다 */
@@ -975,10 +975,6 @@ html:has(.sheet[open]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.time-head .sheet-close {
-  margin-right: -10px;
 }
 
 .time-days {
@@ -1019,7 +1015,7 @@ html:has(.sheet[open]) {
 .time-picked {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-tertiary);
@@ -1048,10 +1044,10 @@ html:has(.sheet[open]) {
   touch-action: pan-y;
 }
 
-/* 누르는 영역은 칸 전체(44px), 강조하는 상자는 그보다 작다 */
+/* 누르는 영역은 칸 전체(48px), 강조하는 상자는 그보다 작다 */
 .time-hour {
   position: relative;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0;
   background: none;
   border: 0;
@@ -1096,7 +1092,7 @@ html:has(.sheet[open]) {
 .time-hour:is([data-part='start'], [data-part='between'], [data-part='end'])::before {
   content: '';
   position: absolute;
-  inset: 4px 0;
+  inset: calc(50% - 18px) 0;
   background: var(--blue-soft);
 }
 
@@ -1151,10 +1147,21 @@ html:has(.sheet[open]) {
   cursor: default;
 }
 
+/* 낮은 화면에서는 간격을 줄여 시간표가 더 보이게 */
+@media (max-height: 540px) {
+  .time-sheet .sheet-body {
+    --sheet-gap: 16px;
+  }
+
+  .time-hour {
+    min-height: 44px;
+  }
+}
+
 /* 넓은 화면: 아래에서 올라오지 않고 시간 버튼 아래에 작은 창으로 뜬다 */
 @media (min-width: 900px) {
   .sheet.time-sheet {
-    --pop-height: 500px;
+    --pop-height: 530px;
     inset: clamp(16px, var(--pop-top), max(16px, 100dvh - var(--pop-height))) auto auto var(--pop-left);
     width: 420px;
     margin: 0;
@@ -1199,7 +1206,7 @@ html:has(.sheet[open]) {
   }
 
   .time-sheet .sheet-body {
-    padding-top: 24px;
+    padding-top: 28px;
   }
 }
 
@@ -1249,7 +1256,7 @@ html:has(.sheet[open]) {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: -6px -10px 0 0;
+  margin: -6px 0 0 0;
 }
 
 .sheet-nav {
@@ -1409,21 +1416,30 @@ html:has(.sheet[open]) {
   }
 }
 
+/* 배경 없이 글자만. 글자의 끝이 아래 내용의 오른쪽 끝에 맞는다 */
 .sheet-close {
+  position: relative;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0;
   background: none;
   border: 0;
-  border-radius: 10px;
   font-size: 15px;
   font-weight: 600;
+  text-align: right;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
+/* 보이는 글자보다 누르는 영역을 오른쪽으로 조금 더 넓힌다 */
+.sheet-close::after {
+  content: '';
+  position: absolute;
+  inset: 0 -10px 0 0;
+}
+
 .sheet-close:hover {
-  background: var(--grey-100);
+  color: var(--grey-900);
 }
 
 .sheet .route-button,
