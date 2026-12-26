@@ -9,9 +9,11 @@ import { PlaceSheet } from '../components/PlaceSheet'
 import { RegionSheet } from '../components/RegionSheet'
 import { ScrollTopButton } from '../components/ScrollTopButton'
 import { SearchBar } from '../components/SearchBar'
+import { StarIcon } from '../components/StarIcon'
 import { TimeFilter } from '../components/TimeFilter'
 import { TimeSheet } from '../components/TimeSheet'
 import { places } from '../data/places'
+import { FAVORITES_PARAM, useFavorites } from '../favorites'
 import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
@@ -27,8 +29,15 @@ import { AUDIENCES, type Audience, type Place } from '../types'
 import { countVisitable, groupByVisit, isPast, visitFit, visitLabel, type Visit, type When } from '../visitTime'
 import type { RecommendLocationState } from './RecommendPage'
 
-/** 목록에서 연 검색인지. 그러면 닫을 때 뒤로 간다. */
-interface SearchLocationState {
+/** 목록 위에 여는 화면. 탭·종류와 상관없이 전체에서 찾고, 닫으면 보던 목록으로 돌아간다. */
+type View = 'list' | 'search' | 'favorites'
+
+const VIEW_PARAM = { search: SEARCH_PARAM, favorites: FAVORITES_PARAM }
+
+const viewOf = (params: URLSearchParams): View => (params.has(SEARCH_PARAM) ? 'search' : params.has(FAVORITES_PARAM) ? 'favorites' : 'list')
+
+/** 목록에서 연 검색·즐겨찾기인지. 그러면 닫을 때 뒤로 간다. */
+interface ViewLocationState {
   fromList: true
 }
 
@@ -90,11 +99,14 @@ export function HomePage() {
   // 처음 한 번: 길찾기를 쓸 수 있는(좌표가 있는) 첫 줄이 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다(휴대폰에서만 실제로 움직인다)
   const [rowHint, setRowHint] = useState(() => !hintSeen(ROW_SWIPE_HINT))
 
-  // 상호명 검색. 탭·종류와 상관없이 전체에서 찾고, 닫으면 보던 탭·종류로 돌아간다.
-  // 뒤로 가기로 닫히게 주소(?search)를 따르되, 열 때는 주소보다 먼저 켠다(openSearch).
-  const searchInUrl = params.has(SEARCH_PARAM)
-  const [prevSearchInUrl, setPrevSearchInUrl] = useState(searchInUrl)
-  const [searching, setSearching] = useState(searchInUrl)
+  // 상호명 검색과 즐겨찾기. 뒤로 가기로 닫히게 주소(?search, ?favorites)를 따르되, 열 때는 주소보다 먼저 켠다(openView).
+  const viewInUrl = viewOf(params)
+  const [prevViewInUrl, setPrevViewInUrl] = useState(viewInUrl)
+  const [view, setView] = useState(viewInUrl)
+  const searching = view === 'search'
+  const favorites = useFavorites()
+  // 즐겨찾기 화면을 연 때의 목록. 별을 꺼도 나갈 때까지 남겨 두어 잘못 눌렀을 때 되돌릴 수 있게 한다.
+  const [keptFavorites, setKeptFavorites] = useState(favorites)
   const [query, setQuery] = useState('')
   // 언제 갈지. 고르면 결과를 그 시간에 갈 수 있는 정도로 묶는다(visitTime.ts).
   const [when, setWhen] = useState<When | null>(null)
@@ -105,26 +117,32 @@ export function HomePage() {
   const timeFilter = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const searchButton = useRef<HTMLButtonElement>(null)
-  if (searchInUrl !== prevSearchInUrl) {
-    setPrevSearchInUrl(searchInUrl)
-    setSearching(searchInUrl)
-    if (!searchInUrl) {
+  const favoritesButton = useRef<HTMLButtonElement>(null)
+  if (viewInUrl !== prevViewInUrl) {
+    setPrevViewInUrl(viewInUrl)
+    setView(viewInUrl)
+    setKeptFavorites(favorites)
+    if (viewInUrl !== 'search') {
       setQuery('')
       setWhen(null)
       setTimeOpen(false)
     }
-    // 뒤로·앞으로 가기로 목록과 검색을 오가면 열려 있던 시트를 닫는다(시트의 순서는 이전 화면의 것이다)
+    // 뒤로·앞으로 가기로 목록과 검색·즐겨찾기를 오가면 열려 있던 시트를 닫는다(시트의 순서는 이전 화면의 것이다)
     setSheetOpen(false)
     setFrozenOrder(null)
   }
 
-  // 검색을 닫으면 초점을 검색 버튼으로 돌려준다
-  const wasSearching = useRef(searching)
+  // 즐겨찾기를 열면 누른 버튼이 사라지므로 초점을 제목으로 옮기고(검색은 openView가 검색창에 둔다),
+  // 검색·즐겨찾기를 닫으면 열었던 버튼으로 돌려준다
+  const prevView = useRef(view)
   useEffect(() => {
-    const closed = wasSearching.current && !searching
-    wasSearching.current = searching
-    if (!closed) return
-    const focusButton = () => searchButton.current?.focus({ preventScroll: true })
+    const closed = prevView.current
+    if (closed === view) return
+    prevView.current = view
+    if (view === 'favorites') document.getElementById('page-title')?.focus({ preventScroll: true })
+    if (view !== 'list') return
+    const button = closed === 'search' ? searchButton : favoritesButton
+    const focusButton = () => button.current?.focus({ preventScroll: true })
     // 시트를 연 채 뒤로 갔으면 시트가 다 닫힌 뒤에 옮긴다. 그 전에는 시트 밖에 초점을 줄 수 없다.
     const sheet = document.querySelector('dialog[open]')
     if (!sheet) {
@@ -137,7 +155,7 @@ export function HomePage() {
     }
     sheet.addEventListener('close', onClose, { once: true })
     return () => sheet.removeEventListener('close', onClose)
-  }, [searching])
+  }, [view])
 
   // 공유 링크의 ?place=는 읽은 뒤 주소에서 지운다(뒤로 가기·새로고침 때 다시 열리지 않게)
   useEffect(() => {
@@ -167,7 +185,12 @@ export function HomePage() {
   }, [swipedId])
 
   // 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순(listOrder.ts)
-  const found = searching ? searchByName(places, query) : filterFor(tab, kind)
+  const found =
+    view === 'search'
+      ? searchByName(places, query)
+      : view === 'favorites'
+        ? places.filter((p) => keptFavorites.includes(p.id) || favorites.includes(p.id))
+        : filterFor(tab, kind)
   const sorted = sortForList(found, now)
   const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
@@ -206,25 +229,28 @@ export function HomePage() {
     transition(() => setKind(next))
   }
 
-  const openSearch = () => {
+  const openView = (next: 'search' | 'favorites') => {
     setSwipedId(null)
     // iOS는 누른 순간에 바로 초점을 줘야 자판을 띄운다. 주소가 바뀌기를 기다리지 않고 검색창을 먼저 그린다.
-    flushSync(() => setSearching(true))
-    searchInput.current?.focus()
-    // flushSync: 주소도 바로 반영한다. 늦게 반영되면 그 사이에 닫았을 때 주소가 바뀐 것을 몰라 검색 화면에 갇힌다.
-    setParams({ [SEARCH_PARAM]: '1' }, { state: { fromList: true } satisfies SearchLocationState, flushSync: true })
+    flushSync(() => {
+      setView(next)
+      setKeptFavorites(favorites)
+    })
+    if (next === 'search') searchInput.current?.focus()
+    // flushSync: 주소도 바로 반영한다. 늦게 반영되면 그 사이에 닫았을 때 주소가 바뀐 것을 몰라 연 화면에 갇힌다.
+    setParams({ [VIEW_PARAM[next]]: '1' }, { state: { fromList: true } satisfies ViewLocationState, flushSync: true })
   }
 
-  // 앱 안에서 열었으면 이전 기록(목록)으로, 검색 주소로 바로 들어왔으면 목록으로 바꾼다
-  const closeSearch = () => {
+  // 앱 안에서 열었으면 이전 기록(목록)으로, 검색·즐겨찾기 주소로 바로 들어왔으면 목록으로 바꾼다
+  const closeView = () => {
     setSwipedId(null)
     // 주소가 바뀌기를 기다리지 않고 바로 닫는다. 닫기 버튼이 곧장 사라져, 빠르게 두 번 눌러도 뒤로 가기는 한 번만 된다.
     flushSync(() => {
-      setSearching(false)
+      setView('list')
       setQuery('')
       setWhen(null)
     })
-    if ((location.state as SearchLocationState | null)?.fromList) navigate(-1)
+    if ((location.state as ViewLocationState | null)?.fromList) navigate(-1)
     else setParams({}, { replace: true })
   }
 
@@ -319,6 +345,7 @@ export function HomePage() {
           key={place.id}
           place={place}
           fullName={searching}
+          favorite={favorites.includes(place.id)}
           visit={byTime && when ? visitFit(place, when, now) : undefined}
           selected={place.id === detail?.id}
           opensSheet={narrow}
@@ -342,11 +369,25 @@ export function HomePage() {
       <header className="topbar">
         <div className="topbar-inner">
           {searching ? (
-            <SearchBar inputRef={searchInput} value={query} onChange={changeQuery} onClose={closeSearch} />
+            <SearchBar inputRef={searchInput} value={query} onChange={changeQuery} onClose={closeView} />
+          ) : view === 'favorites' ? (
+            <>
+              <button type="button" className="back-button" aria-label="즐겨찾기 닫기" onClick={closeView}>
+                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <h1 id="page-title" className="topbar-title" tabIndex={-1}>
+                즐겨찾기
+              </h1>
+            </>
           ) : (
             <>
               <span className="brand">모란 맛집</span>
-              <button ref={searchButton} type="button" className="search-button" aria-label="가게 검색" onClick={openSearch}>
+              <button ref={favoritesButton} type="button" className="topbar-button" aria-label="즐겨찾기 보기" onClick={() => openView('favorites')}>
+                <StarIcon size={23} />
+              </button>
+              <button ref={searchButton} type="button" className="topbar-button" aria-label="가게 검색" onClick={() => openView('search')}>
                 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
                   <path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -361,11 +402,12 @@ export function HomePage() {
       </header>
 
       <main className="main">
-        {searching ? (
+        {searching && (
           <h1 id="page-title" className="visually-hidden" tabIndex={-1}>
             가게 검색
           </h1>
-        ) : (
+        )}
+        {view === 'list' && (
         <div className="hero">
           <div className="hero-text">
           <h1 id="page-title" className="title" tabIndex={-1}>
@@ -386,9 +428,9 @@ export function HomePage() {
         </div>
         )}
 
-        <div className="layout" data-searching={searching || undefined}>
+        <div className="layout" data-view={view}>
           <section className="list-area" aria-label="장소 목록">
-            {!searching && (
+            {view === 'list' && (
               <>
             <div className="segment" role="group" aria-label="누구와 갈지" data-active={tab}>
               <span className="segment-thumb" aria-hidden="true" />
@@ -413,7 +455,8 @@ export function HomePage() {
 
             <div className="results">
               {/* 시간으로 묶었으면 묶음마다 개수가 있으므로, 전체 개수는 화면 낭독기에만 알린다 */}
-              <div className={byTime ? 'visually-hidden' : 'results-head'}>
+              {/* 즐겨찾기가 비었으면 "0곳" 대신 아래 안내가 알려 준다 */}
+              <div className={byTime || (view === 'favorites' && visible.length === 0) ? 'visually-hidden' : 'results-head'}>
                 <p className="count" aria-live="polite">
                   {byTime
                     ? `갈 수 있는 곳 ${visitable}곳`
@@ -440,7 +483,15 @@ export function HomePage() {
                   </button>
                 )}
                 {foldable && groups.filter((g) => g.key === 'none').map(renderGroup)}
+                {view === 'favorites' && <p className="favorites-note">즐겨찾기는 이 브라우저에만 저장돼요.</p>}
               </>
+            ) : view === 'favorites' ? (
+              <div className="favorites-empty">
+                <StarIcon size={40} />
+                <p className="favorites-empty-title">아직 즐겨찾기한 곳이 없어요</p>
+                <p>가게 상세에서 별을 누르면 여기에 모여요.</p>
+                <p className="favorites-empty-note">이 브라우저에만 저장돼요.</p>
+              </div>
             ) : (
               <p className="empty">
                 {searching ? (

@@ -7,6 +7,7 @@ import type { Place } from '../types'
 import { HOME_STATION, stationOf } from '../station'
 import type { VisitFit } from '../visitTime'
 import { PlaceTile } from './PlaceTile'
+import { StarIcon } from './StarIcon'
 
 const platform = detectMobilePlatform()
 /** 오른쪽으로 밀었을 때 드러나는 길찾기 칸의 너비(px) */
@@ -16,6 +17,8 @@ interface Props {
   place: Place
   /** 짧은 이름 대신 전체 상호명을 보인다(검색 결과. 이름의 어디가 맞았는지 알 수 있게) */
   fullName: boolean
+  /** 즐겨찾기한 곳이면 이름 옆에 별을 보인다(누르는 것은 상세의 별) */
+  favorite: boolean
   /** 시간으로 찾았을 때 그 시간에 갈 수 있는지. 지금 영업 상태 대신 보인다. */
   visit?: VisitFit
   /** 넓은 화면에서 오른쪽 카드에 보이는 장소인지 */
@@ -33,7 +36,7 @@ interface Props {
   onPeekEnd: () => void
 }
 
-export function PlaceListItem({ place, fullName, visit, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
+export function PlaceListItem({ place, fullName, favorite, visit, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
   const status = placeStatus(place, now)
   // 휴대폰이고 좌표가 있을 때만 밀어서 길찾기를 쓸 수 있다
   const route = opensSheet ? buildRouteLink(place, platform, window.location.origin) : null
@@ -155,7 +158,15 @@ export function PlaceListItem({ place, fullName, visit, selected, opensSheet, on
       >
         <PlaceTile place={place} size="m" />
         <span className="row-text">
-          <span className="row-name">{fullName ? place.name : displayName(place)}</span>
+          <span className="row-title">
+            <span className="row-name">{fullName ? place.name : displayName(place)}</span>
+            {favorite && (
+              <span className="row-favorite">
+                <StarIcon filled size={15} />
+                <span className="visually-hidden">즐겨찾기</span>
+              </span>
+            )}
+          </span>
           <span className="row-sub">
             {/* 요일마다 시간이 달라 요약과 오늘 상태가 어긋나 보이지 않게, 오늘 영업시간을 보여 준다 */}
             {place.category}

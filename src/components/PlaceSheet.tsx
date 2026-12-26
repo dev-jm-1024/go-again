@@ -3,6 +3,7 @@ import { useBackdropClose } from '../hooks/useBackdropClose'
 import { useSheetDialog } from '../hooks/useSheetDialog'
 import type { Place } from '../types'
 import type { VisitInfo } from '../visitTime'
+import { FavoriteButton } from './FavoriteButton'
 import { PlaceActions } from './PlaceActions'
 import { PlaceInfo } from './PlaceInfo'
 import { PlaceTile } from './PlaceTile'
@@ -157,13 +158,16 @@ export function PlaceSheet({ place, visit, open, onClose, position, onPrev, onNe
             onPointerUp={(e) => endDrag(e, false)}
             onPointerCancel={(e) => endDrag(e, true)}
           >
-          <div>
-            <p className="detail-kind">
-              {place.kind} · {place.category}
-            </p>
-            <h2 id="sheet-title" className="detail-name" tabIndex={-1}>
-              {place.name}
-            </h2>
+          <div className="detail-head">
+            <div>
+              <p className="detail-kind">
+                {place.kind} · {place.category}
+              </p>
+              <h2 id="sheet-title" className="detail-name" tabIndex={-1}>
+                {place.name}
+              </h2>
+            </div>
+            <FavoriteButton place={place} />
           </div>
           <PlaceInfo place={place} visit={visit} />
           <PlaceActions place={place} />

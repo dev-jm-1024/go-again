@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test'
+import { freezeAt, row, rowButton, skipHints } from './helpers.ts'
+
+/* 즐겨찾기(휴대폰 화면): 상세 시트에서 저장하고 모아 본다 */
+
+test.beforeEach(async ({ page }) => {
+  await skipHints(page)
+  await freezeAt(page, '2026-12-15 12:00')
+  await page.goto('')
+})
+
+test('시트에서 저장하고, 즐겨찾기 안에서만 넘겨 본다', async ({ page }) => {
+  const sheet = page.locator('dialog.sheet[open]')
+  const star = sheet.locator('.favorite-button')
+  await rowButton(page, 0).tap()
+  await star.tap()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: '다음 가게' }).tap()
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await star.tap()
+  await page.getByRole('button', { name: '닫기', exact: true }).tap()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.locator('.row-favorite')).toHaveCount(2)
+
+  await page.getByRole('button', { name: '즐겨찾기 보기' }).tap()
+  await expect(page.locator('.list li')).toHaveCount(2)
+  const name = await rowButton(page, 0).locator('.row-name').innerText()
+  await rowButton(page, 0).tap()
+  await expect(page.locator('.sheet-count')).toHaveText('1 / 2')
+  // 시트를 연 채 별을 꺼도 넘겨 보던 순서가 그대로다
+  await star.tap()
+  await expect(page.locator('.sheet-count')).toHaveText('1 / 2')
+
+  // 뒤로 가면 시트와 함께 닫히고 목록으로 돌아온다. 시트를 연 줄이 목록에도 있으므로 초점은 그 줄로 간다.
+  await page.goBack()
+  await expect(sheet).toHaveCount(0)
+  await expect(row(page, name).locator('button.row')).toBeFocused()
+  await expect(page.getByRole('button', { name: '즐겨찾기 보기' })).toBeVisible()
+  await expect(page.locator('.row-favorite')).toHaveCount(1)
+})

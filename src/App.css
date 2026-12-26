@@ -22,14 +22,13 @@
   font-weight: 700;
 }
 
-/* 메인 오른쪽 위 검색(돋보기). "지역" 왼쪽에 붙는다 */
-.search-button {
+/* 메인 오른쪽 위 즐겨찾기(별)·검색(돋보기). "지역" 왼쪽에 붙는다 */
+.topbar-button {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
-  margin-left: auto;
   padding: 0;
   background: none;
   border: 0;
@@ -38,9 +37,20 @@
   cursor: pointer;
 }
 
-.search-button:hover,
-.search-button:active {
+.brand + .topbar-button {
+  margin-left: auto;
+}
+
+.topbar-button:hover,
+.topbar-button:active {
   background: var(--grey-100);
+}
+
+/* 즐겨찾기 화면: 위쪽 막대가 뒤로 가기 + 제목이 된다 */
+.topbar-title {
+  margin-left: 4px;
+  font-size: 19px;
+  font-weight: 700;
 }
 
 /* 검색 중: 위쪽 막대가 뒤로 가기 + 검색창이 된다 */
@@ -225,12 +235,53 @@
 }
 
 /* 검색 중에는 제목·탭·종류가 없어 결과가 검색창 바로 아래에서 시작한다 */
-.layout[data-searching] {
+.layout[data-view='search'] {
   margin-top: 0;
 }
 
-.layout[data-searching] .results-head {
+.layout[data-view='search'] .results-head {
   margin-top: 20px;
+}
+
+/* 즐겨찾기도 제목이 위쪽 막대에 있어 바로 목록이 나온다. 본문 위 여백을 줄인다 */
+.layout[data-view='favorites'] {
+  margin-top: -28px;
+}
+
+.layout[data-view='favorites'] .results-head {
+  margin-top: 0;
+}
+
+.favorites-note {
+  margin: 20px 16px 0;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.favorites-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 72px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.favorites-empty svg {
+  margin-bottom: 10px;
+  color: var(--grey-500);
+}
+
+.favorites-empty-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--grey-900);
+}
+
+.favorites-empty-note {
+  font-size: 14px;
+  color: var(--text-tertiary);
 }
 
 /* 검색창 아래의 시간 고르기 */
@@ -488,6 +539,20 @@
   min-width: 0;
 }
 
+/* 이름과 즐겨찾기 별 */
+.row-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.row-favorite {
+  display: flex;
+  flex: none;
+  color: var(--blue);
+}
+
 .row-name {
   /* 긴 상호명은 두 줄까지 보이고 넘치면 말줄임표로 자른다 */
   display: -webkit-box;
@@ -626,6 +691,45 @@
   padding: 32px;
   background: var(--grey-50);
   border-radius: 24px;
+}
+
+/* 종류·이름과 오른쪽 끝의 즐겨찾기 별 */
+.detail-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 별의 끝이 본문 오른쪽 선에 맞게 안쪽 여백만큼 밖으로 뺀다 */
+.favorite-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -9px -4px 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  color: var(--grey-600);
+  cursor: pointer;
+}
+
+.favorite-button:active {
+  background: var(--grey-100);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .favorite-button:hover {
+    background: var(--grey-100);
+  }
+}
+
+.favorite-button[aria-pressed='true'] {
+  color: var(--blue);
 }
 
 .detail-kind {
@@ -787,6 +891,14 @@
   .title {
     font-size: 26px;
     line-height: 1.4;
+  }
+
+  .layout[data-view='favorites'] {
+    margin-top: -12px;
+  }
+
+  .favorites-note {
+    margin-inline: 0;
   }
 
   .hero {
