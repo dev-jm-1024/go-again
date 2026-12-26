@@ -230,7 +230,81 @@
 }
 
 .layout[data-searching] .results-head {
-  margin-top: 0;
+  margin-top: 20px;
+}
+
+/* 검색창 아래의 시간 고르기 */
+.time-chips {
+  display: flex;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.time-chip {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid var(--grey-200);
+  border-radius: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+/* 보이는 높이는 40px, 누르는 영역은 44px */
+.time-chip::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+
+.time-chip:is([aria-pressed='true'], [data-on]) {
+  background: var(--blue-soft);
+  border-color: var(--blue-soft);
+  color: var(--blue-strong);
+}
+
+/* 고른 날짜와 시간. 누르면 고치는 창이 열린다 */
+.time-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 0 16px;
+  background: var(--grey-50);
+  border: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-800);
+  cursor: pointer;
+}
+
+.time-summary-edit {
+  color: var(--blue-strong);
+}
+
+/* 시간만 골랐을 때 못 가는 곳 펼치기 */
+.fold-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 20px;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.fold-button:active {
+  background: var(--grey-200);
 }
 
 /* 누구와 갈지: 세그먼트 */
@@ -441,6 +515,23 @@
 
 .row-status:is([data-state='open'], [data-state='soon']) {
   color: var(--blue-strong);
+}
+
+/* 시간으로 찾았을 때: 내내 갈 수 있으면 파랑, 일부만이면 갈색, 못 가면 회색 */
+.row-status[data-fit='all'] {
+  color: var(--blue-strong);
+}
+
+.row-status[data-fit='part'] {
+  color: var(--tile-meal-fg);
+}
+
+.row-item[data-closed] .row-name {
+  color: var(--text-tertiary);
+}
+
+.row-item[data-closed] .tile {
+  opacity: 0.5;
 }
 
 /* 상세의 영업 상태 한 줄 */
@@ -850,6 +941,203 @@ html:has(.sheet[open]) {
   }
 }
 
+/* 시간 직접 고르기 */
+.time-sheet,
+.time-sheet .sheet-body {
+  /* 작은 휴대폰에서도 스크롤 없이 다 보이게 */
+  max-height: 94dvh;
+}
+
+.time-sheet .sheet-body {
+  --sheet-gap: 16px;
+}
+
+.time-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.time-head .sheet-close {
+  margin-right: -10px;
+}
+
+.time-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.time-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.time-day strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-900);
+}
+
+.time-day[aria-pressed='true'],
+.time-day[aria-pressed='true'] strong {
+  background: var(--blue-strong);
+  color: #fff;
+}
+
+.time-picked {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.time-picked strong {
+  font-weight: 700;
+  color: var(--blue-strong);
+}
+
+.time-hours {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  row-gap: 4px;
+}
+
+.time-hour {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-900);
+  cursor: pointer;
+}
+
+.time-hour span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.time-hour:disabled {
+  color: #b0b8c1;
+  cursor: default;
+}
+
+/* 시작과 끝은 진한 칸, 그 사이는 연한 띠로 잇는다 */
+.time-hour:is([data-part='start'], [data-part='end'], [data-part='only']) span {
+  background: var(--blue-strong);
+  color: #fff;
+}
+
+.time-hour[data-part='between'] {
+  background: var(--blue-soft);
+  color: var(--blue-strong);
+}
+
+.time-hour[data-part='start'] {
+  background: linear-gradient(to right, transparent 50%, var(--blue-soft) 50%);
+}
+
+.time-hour[data-part='end'] {
+  background: linear-gradient(to left, transparent 50%, var(--blue-soft) 50%);
+}
+
+.time-tip {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-tertiary);
+}
+
+.time-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
+.time-clear {
+  min-height: 52px;
+  padding: 0 20px;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-800);
+  cursor: pointer;
+}
+
+.time-clear:active {
+  background: var(--grey-200);
+}
+
+.region-ok:disabled {
+  background: var(--grey-100);
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+/* 넓은 화면: 아래에서 올라오지 않고 시간 버튼 아래에 작은 창으로 뜬다 */
+@media (min-width: 900px) {
+  .sheet.time-sheet {
+    --pop-height: 500px;
+    inset: clamp(16px, var(--pop-top), max(16px, 100dvh - var(--pop-height))) auto auto var(--pop-left);
+    width: 420px;
+    margin: 0;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.16);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      transform var(--sheet-out),
+      opacity var(--sheet-out),
+      overlay var(--sheet-out) allow-discrete,
+      display var(--sheet-out) allow-discrete;
+  }
+
+  .sheet.time-sheet[open]:not([data-closing]) {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .sheet.time-sheet[open]:not([data-closing]) {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  .sheet.time-sheet::backdrop,
+  .sheet.time-sheet[open]::backdrop {
+    background: transparent;
+  }
+
+  .time-sheet .sheet-handle {
+    display: none;
+  }
+
+  .time-sheet .sheet-body {
+    padding-top: 24px;
+  }
+}
+
 /* 닫는 중: 열린 채로 아래로 내려간 뒤 스크립트가 실제로 닫는다(PlaceSheet.tsx) */
 .sheet[open][data-closing] {
   transform: translateY(100%);
@@ -867,7 +1155,8 @@ html:has(.sheet[open]) {
 .sheet-body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  --sheet-gap: 20px;
+  gap: var(--sheet-gap);
   max-height: 85dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1299,8 +1588,8 @@ html:has(.sheet[open]) {
     bottom: calc(-1 * var(--sheet-pad-bottom));
     flex: none;
     height: var(--blur-height);
-    /* 마지막 내용과 아래 여백 위에 겹친다. 스크롤 길이는 늘어나지 않는다(20px은 flex gap). */
-    margin: calc(var(--sheet-pad-bottom) - var(--blur-height) - 20px) -24px calc(-1 * var(--sheet-pad-bottom));
+    /* 마지막 내용과 아래 여백 위에 겹친다. 스크롤 길이는 늘어나지 않는다. */
+    margin: calc(var(--sheet-pad-bottom) - var(--blur-height) - var(--sheet-gap)) -24px calc(-1 * var(--sheet-pad-bottom));
     backdrop-filter: blur(1px); /* 더 세면 걸쳐 보이는 버튼 글자가 뭉개진다 */
     /* 시작하는 곳이 선으로 보이지 않게 천천히 진해진다 */
     mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.15) 25%, rgb(0 0 0 / 0.6) 55%, #000 85%);

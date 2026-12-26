@@ -3,7 +3,7 @@ import { freezeAt, rowButton, rows, skipHints } from './helpers.ts'
 
 /* 상호명 검색(넓은 화면) */
 
-const openButton = (page: Page) => page.getByRole('button', { name: '가게 이름 검색' })
+const openButton = (page: Page) => page.getByRole('button', { name: '가게 검색' })
 const input = (page: Page) => page.getByRole('searchbox', { name: '가게 이름 검색' })
 const names = async (page: Page) => (await rows(page)).map((r) => r.name).sort()
 const BUDAE = ['여기는 이가네 부대찌개', '의정부집부대찌개 태평역점', '킹콩부대찌개 성남모란점']
@@ -124,7 +124,7 @@ test.describe('아주 빠르게 누를 때', () => {
 
   test('열자마자 닫기를 눌러도 검색 화면에 갇히지 않는다', async ({ page }) => {
     await page.evaluate(() => {
-      for (const label of ['가게 이름 검색', '검색 닫기']) document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
+      for (const label of ['가게 검색', '검색 닫기']) document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
     })
     await expectList(page)
   })
@@ -139,7 +139,7 @@ test.describe('아주 빠르게 누를 때', () => {
         push(...args)
         history.back()
       }
-      document.querySelector<HTMLElement>('button[aria-label="가게 이름 검색"]')!.click()
+      document.querySelector<HTMLElement>('button[aria-label="가게 검색"]')!.click()
     })
     await expect.poll(() => new URL(page.url()).search).toBe('')
     await expectList(page)

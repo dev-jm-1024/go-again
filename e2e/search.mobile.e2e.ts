@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await skipHints(page)
   await freezeAt(page, '2026-12-15 12:00')
   await page.goto('')
-  await page.getByRole('button', { name: '가게 이름 검색' }).tap()
+  await page.getByRole('button', { name: '가게 검색' }).tap()
   await expect(page.getByRole('searchbox')).toBeFocused()
 })
 
@@ -47,7 +47,7 @@ test('시트를 연 채 뒤로 가면, 연 줄이 목록에 없을 때 초점이
   await expect(page.locator('dialog.sheet[open]')).toBeVisible()
   await page.goBack()
   await expect(page.locator('dialog.sheet[open]')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '가게 이름 검색' })).toBeFocused()
+  await expect(page.getByRole('button', { name: '가게 검색' })).toBeFocused()
 })
 
 test('목록에서 시트를 연 채 앞으로 가기로 검색에 가면 시트가 닫히고 순서가 섞이지 않는다', async ({ page }) => {

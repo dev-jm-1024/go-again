@@ -9,6 +9,8 @@ import { PlaceSheet } from '../components/PlaceSheet'
 import { RegionSheet } from '../components/RegionSheet'
 import { ScrollTopButton } from '../components/ScrollTopButton'
 import { SearchBar } from '../components/SearchBar'
+import { TimeFilter } from '../components/TimeFilter'
+import { TimeSheet } from '../components/TimeSheet'
 import { places } from '../data/places'
 import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -21,6 +23,7 @@ import { groupByStation, HOME_STATION } from '../station'
 import { useListState } from '../listState'
 import { hintSeen, markHintSeen, ROW_SWIPE_HINT, takeSwipeHint } from '../swipeHint'
 import { AUDIENCES, type Audience, type Place } from '../types'
+import { countVisitable, groupByVisit, isPast, visitFit, type Visit, type When } from '../visitTime'
 import type { RecommendLocationState } from './RecommendPage'
 
 /** 목록에서 연 검색인지. 그러면 닫을 때 뒤로 간다. */
@@ -90,12 +93,23 @@ export function HomePage() {
   const [prevSearchInUrl, setPrevSearchInUrl] = useState(searchInUrl)
   const [searching, setSearching] = useState(searchInUrl)
   const [query, setQuery] = useState('')
+  // 언제 갈지. 고르면 결과를 그 시간에 갈 수 있는 정도로 묶는다(visitTime.ts).
+  const [when, setWhen] = useState<When | null>(null)
+  // 시간만 골랐을 때 접어 둔 "못 가는 곳"을 펼쳤는지
+  const [showClosed, setShowClosed] = useState(false)
+  const [timeOpen, setTimeOpen] = useState(false)
+  const [timeAnchor, setTimeAnchor] = useState({ left: 0, top: 0 })
+  const timeFilter = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const searchButton = useRef<HTMLButtonElement>(null)
   if (searchInUrl !== prevSearchInUrl) {
     setPrevSearchInUrl(searchInUrl)
     setSearching(searchInUrl)
-    if (!searchInUrl) setQuery('')
+    if (!searchInUrl) {
+      setQuery('')
+      setWhen(null)
+      setTimeOpen(false)
+    }
     // 뒤로·앞으로 가기로 목록과 검색을 오가면 열려 있던 시트를 닫는다(시트의 순서는 이전 화면의 것이다)
     setSheetOpen(false)
     setFrozenOrder(null)
@@ -150,10 +164,23 @@ export function HomePage() {
   }, [swipedId])
 
   // 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순(listOrder.ts)
-  const sorted = sortForList(searching ? searchByName(places, query) : filterFor(tab, kind), now)
+  const found = searching ? searchByName(places, query) : filterFor(tab, kind)
+  const sorted = sortForList(found, now)
   const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
-  const groups = groupByStation(filtered)
+  const stations = groupByStation(filtered)
+  // 시간을 골랐으면 역 대신 그 시간에 갈 수 있는 정도로 묶는다
+  const byTime = searching && when ? groupByVisit(found, when, now) : null
+  const closedCount = byTime?.find((g) => g.fit === 'none')?.places.length ?? 0
+  const visitable = found.length - closedCount
+  // 이름으로 찾았으면 못 가는 곳도 보여 준다(숨기면 없는 가게로 보인다). 시간만 골랐으면 접어 둔다.
+  const foldable = closedCount > 0 && visitable > 0 && !query.trim()
+  const groups = byTime
+    ? byTime
+        .filter((g) => g.fit !== 'none' || !foldable || showClosed)
+        .map((g) => ({ key: g.fit as string, title: g.title, hideTitle: false, places: g.places }))
+    : // 기준 역 묶음은 제목을 보이지 않게 두고, 화면 낭독기의 제목 목록에는 넣는다. 다른 역은 맨 위에 와도(검색) 보인다
+      stations.map((g) => ({ key: g.station, title: `${g.station} 근처`, hideTitle: g.station === HOME_STATION, places: g.places }))
   const visible = groups.flatMap((g) => g.places)
   const hintId = visible.find((p) => p.location)?.id
   // 고른 장소가 필터로 사라졌으면 넓은 화면의 카드는 첫 장소를 보여 준다.
@@ -191,16 +218,35 @@ export function HomePage() {
     flushSync(() => {
       setSearching(false)
       setQuery('')
+      setWhen(null)
     })
     if ((location.state as SearchLocationState | null)?.fromList) navigate(-1)
     else setParams({}, { replace: true })
   }
 
-  const changeQuery = (next: string) => {
+  /** 검색 조건이 바뀌었을 때: 넓은 화면의 카드는 새 결과의 맨 위 가게를 보여 준다 */
+  const resetResults = () => {
     setSwipedId(null)
-    // 넓은 화면의 카드는 새 결과의 맨 위 가게를 보여 준다
     setSelectedId(null)
+    setShowClosed(false)
+  }
+
+  const changeQuery = (next: string) => {
+    resetResults()
     setQuery(next)
+  }
+
+  const changeWhen = (next: When | null) => {
+    resetResults()
+    setWhen(next)
+    setTimeOpen(false)
+  }
+
+  const openTimeSheet = () => {
+    setSwipedId(null)
+    const box = timeFilter.current?.getBoundingClientRect()
+    if (box) setTimeAnchor({ left: box.left, top: box.bottom + 8 })
+    setTimeOpen(true)
   }
 
   const select = (id: string) => {
@@ -230,17 +276,48 @@ export function HomePage() {
 
   const sheetPlace = places.find((p) => p.id === sheetId) ?? null
   // 시트의 이전·다음은 지금 보이는 목록(탭·필터 적용) 안에서 돌고, 끝에서는 반대쪽 끝으로 간다
-  const sheetIndex = visible.findIndex((p) => p.id === sheetId)
-  const sheetPosition = sheetIndex >= 0 ? { index: sheetIndex + 1, total: visible.length } : null
+  // 열려 있는 동안 시간이 흘러 가게의 묶음이 바뀌어도 순서가 흔들리지 않게, 시트를 연 때의 순서를 쓴다
+  const sheetIds = frozenOrder ?? visible.map((p) => p.id)
+  const sheetIndex = sheetIds.findIndex((id) => id === sheetId)
+  const sheetPosition = sheetIndex >= 0 ? { index: sheetIndex + 1, total: sheetIds.length } : null
   const moveSheet = (step: 1 | -1) => {
-    if (sheetIndex < 0 || visible.length < 2) return
+    if (sheetIndex < 0 || sheetIds.length < 2) return
     setSheetDir(step === 1 ? 'next' : 'prev')
     // 빠르게 여러 번 눌러도 한 번에 한 칸씩 넘어가도록, 그려진 화면이 아니라 직전 값에서 계산한다
     setSheetId((cur) => {
-      const i = visible.findIndex((p) => p.id === cur)
-      return i < 0 ? cur : visible[(i + step + visible.length) % visible.length].id
+      const i = sheetIds.findIndex((id) => id === cur)
+      return i < 0 ? cur : sheetIds[(i + step + sheetIds.length) % sheetIds.length]
     })
   }
+
+  const renderGroup = (g: (typeof groups)[number]) => (
+    <Fragment key={g.key}>
+    <h2 className={g.hideTitle ? 'visually-hidden' : 'list-group'}>
+      {g.title} <span className="list-group-count">{g.places.length}곳</span>
+    </h2>
+    <ul className="list">
+      {g.places.map((place) => (
+        <PlaceListItem
+          key={place.id}
+          place={place}
+          fullName={searching}
+          visit={byTime && when ? visitFit(place, when, now) : undefined}
+          selected={place.id === detail?.id}
+          opensSheet={narrow}
+          onSelect={() => select(place.id)}
+          now={now}
+          swiped={swipedId === place.id}
+          onSwipedChange={(open) => setSwipedId(open ? place.id : null)}
+          peek={rowHint && place.id === hintId}
+          onPeekEnd={() => {
+            markHintSeen(ROW_SWIPE_HINT)
+            setRowHint(false)
+          }}
+        />
+      ))}
+    </ul>
+    </Fragment>
+  )
 
   return (
     <div className="app">
@@ -251,7 +328,7 @@ export function HomePage() {
           ) : (
             <>
               <span className="brand">모란 맛집</span>
-              <button ref={searchButton} type="button" className="search-button" aria-label="가게 이름 검색" onClick={openSearch}>
+              <button ref={searchButton} type="button" className="search-button" aria-label="가게 검색" onClick={openSearch}>
                 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
                   <path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -268,7 +345,7 @@ export function HomePage() {
       <main className="main">
         {searching ? (
           <h1 id="page-title" className="visually-hidden" tabIndex={-1}>
-            가게 이름 검색
+            가게 검색
           </h1>
         ) : (
         <div className="hero">
@@ -314,49 +391,38 @@ export function HomePage() {
             <KindFilter value={kind} onChange={pickKind} onRecommend={openRecommend} />
               </>
             )}
+            {searching && <TimeFilter ref={timeFilter} value={when} now={now} onChange={changeWhen} onOpenSheet={openTimeSheet} />}
 
             <div className="results">
-              <div className="results-head">
+              {/* 시간으로 묶었으면 묶음마다 개수가 있으므로, 전체 개수는 화면 낭독기에만 알린다 */}
+              <div className={byTime ? 'visually-hidden' : 'results-head'}>
                 <p className="count" aria-live="polite">
-                  {searching && query.trim() ? '검색 결과' : '모두'} {visible.length}곳
+                  {byTime
+                    ? `갈 수 있는 곳 ${visitable}곳`
+                    : `${searching && query.trim() ? '검색 결과' : '모두'} ${visible.length}곳`}
                   {/* 아래에 따로 묶인 다른 역 가게도 센다는 것을 적어 둔다 */}
-                  {groups.length > 1 &&
-                    ` (${groups
+                  {!byTime &&
+                    stations.length > 1 &&
+                    ` (${stations
                       .filter((g) => g.station !== HOME_STATION)
                       .map((g) => `${g.station} ${g.places.length}곳`)
                       .join(', ')} 포함)`}
                 </p>
               </div>
 
-            {visible.length > 0 ? (
-              groups.map((g) => (
-              <Fragment key={g.station}>
-              {/* 기준 역 묶음은 제목을 보이지 않게 두고, 화면 낭독기의 제목 목록에는 넣는다. 다른 역은 맨 위에 와도(검색) 보인다 */}
-              <h2 className={g.station === HOME_STATION ? 'visually-hidden' : 'list-group'}>
-                {g.station} 근처 <span className="list-group-count">{g.places.length}곳</span>
-              </h2>
-              <ul className="list">
-                {g.places.map((place) => (
-                  <PlaceListItem
-                    key={place.id}
-                    place={place}
-                    fullName={searching}
-                    selected={place.id === detail?.id}
-                    opensSheet={narrow}
-                    onSelect={() => select(place.id)}
-                    now={now}
-                    swiped={swipedId === place.id}
-                    onSwipedChange={(open) => setSwipedId(open ? place.id : null)}
-                    peek={rowHint && place.id === hintId}
-                    onPeekEnd={() => {
-                      markHintSeen(ROW_SWIPE_HINT)
-                      setRowHint(false)
-                    }}
-                  />
-                ))}
-              </ul>
-              </Fragment>
-              ))
+            {searching && when && when !== 'now' && isPast(when, now) ? (
+              <p className="empty">이미 지난 시간이에요. 시간을 다시 골라 주세요.</p>
+            ) : visible.length > 0 ? (
+              <>
+                {groups.filter((g) => !(foldable && g.key === 'none')).map(renderGroup)}
+                {/* 시간만 골랐을 때 못 가는 곳을 펼치고 접는다 */}
+                {foldable && (
+                  <button type="button" className="fold-button" aria-expanded={showClosed} onClick={() => setShowClosed(!showClosed)}>
+                    {when === 'now' ? '지금' : '이 시간엔'} 못 가는 {closedCount}곳 {showClosed ? '접기' : '보기'}
+                  </button>
+                )}
+                {foldable && groups.filter((g) => g.key === 'none').map(renderGroup)}
+              </>
             ) : (
               <p className="empty">
                 {searching ? (
@@ -380,6 +446,16 @@ export function HomePage() {
       <ScrollTopButton focusTargetId="page-title" />
 
       <RegionSheet open={regionOpen} onClose={() => setRegionOpen(false)} />
+
+      <TimeSheet
+        open={timeOpen}
+        onClose={() => setTimeOpen(false)}
+        value={when === 'now' ? null : when}
+        now={now}
+        countFor={(visit: Visit) => countVisitable(found, visit, now)}
+        onApply={changeWhen}
+        anchor={timeAnchor}
+      />
 
       {/* 넓은 화면으로 바뀌면 시트를 닫는다 */}
       <PlaceSheet
