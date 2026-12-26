@@ -45,3 +45,12 @@ export function useSheetDialog(open: boolean, focusId: string) {
 
   return ref
 }
+
+/**
+ * 시트가 닫힌 뒤(close 이벤트) 초점을 잃었는지. 시트를 연 버튼이 사라졌으면 브라우저가 초점을 돌려줄 곳이 없다.
+ * 숨겨진 시트 안의 초점은 다음 화면을 그릴 때에야 치워지므로, 아직 시트 안에 남아 있어도 잃은 것으로 본다.
+ */
+export function focusLost(closed: Element): boolean {
+  const active = document.activeElement
+  return !active || active === document.body || closed.contains(active)
+}

@@ -15,6 +15,7 @@ import { places } from '../data/places'
 import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
+import { focusLost } from '../hooks/useSheetDialog'
 import { toSeoulTime, type SeoulTime } from '../openStatus'
 import { publicPath } from '../publicPath'
 import { SEARCH_PARAM, searchByName } from '../search'
@@ -132,7 +133,7 @@ export function HomePage() {
     }
     // 시트를 연 줄이 목록에 남아 있으면 브라우저가 그 줄로 초점을 돌려준다. 줄이 사라졌을 때만 옮긴다.
     const onClose = () => {
-      if (document.activeElement === document.body) focusButton()
+      if (focusLost(sheet)) focusButton()
     }
     sheet.addEventListener('close', onClose, { once: true })
     return () => sheet.removeEventListener('close', onClose)
@@ -471,9 +472,9 @@ export function HomePage() {
         now={now}
         countFor={(visit: Visit) => countVisitable(found, visit, now)}
         onApply={changeWhen}
-        onClosed={() => {
+        onClosed={(dialog) => {
           // "변경"으로 열어 지우면 연 버튼이 사라져 초점을 잃는다. 그때는 "직접"으로 옮긴다.
-          if (document.activeElement === document.body) timeFilter.current?.querySelector<HTMLElement>('[data-custom]')?.focus({ preventScroll: true })
+          if (focusLost(dialog)) timeFilter.current?.querySelector<HTMLElement>('[data-custom]')?.focus({ preventScroll: true })
         }}
         anchor={timeAnchor}
       />

@@ -72,3 +72,20 @@ test('공유 주소와 검색 주소가 함께 있어도 시트의 순서가 목
   await expect(page.locator('dialog.sheet[open]')).toHaveCount(0)
   expect((await rows(page)).map((r) => r.name)).toEqual(names)
 })
+
+test('닫힌 시트 안에 초점이 잠깐 남아 있어도 검색 버튼으로 옮긴다', async ({ page }) => {
+  // 브라우저는 숨겨진 시트의 초점을 다음 화면을 그릴 때 치운다. 부하가 있으면 close 이벤트가 먼저 오므로, 그 순서를 만들어 확인한다.
+  await page.evaluate(() => {
+    const close = HTMLDialogElement.prototype.close
+    HTMLDialogElement.prototype.close = function () {
+      close.call(this)
+      this.dispatchEvent(new Event('close'))
+    }
+  })
+  await page.getByRole('searchbox').fill('킹콩')
+  await rowButton(page, 0).tap()
+  await expect(page.locator('dialog.sheet[open]')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('dialog.sheet[open]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '가게 검색' })).toBeFocused()
+})

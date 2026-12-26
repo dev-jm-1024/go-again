@@ -23,7 +23,7 @@ interface Props {
   /** null이면 시간을 지운다 */
   onApply: (visit: Visit | null) => void
   /** 창이 다 닫힌 뒤(브라우저가 초점을 돌려준 뒤) */
-  onClosed: () => void
+  onClosed: (dialog: HTMLDialogElement) => void
   /** 넓은 화면에서 창을 띄울 자리(px). 시간 버튼 바로 아래 */
   anchor: { left: number; top: number }
 }
@@ -152,9 +152,9 @@ export function TimeSheet({ open, onClose, value, now, countFor, onApply, onClos
       style={{ '--pop-left': `${anchor.left}px`, '--pop-top': `${anchor.top}px` } as CSSProperties}
       aria-labelledby="time-title"
       // 고른 뒤 스크립트가 닫을 때(open이 이미 false)는 부르지 않는다
-      onClose={() => {
+      onClose={(e) => {
         if (open) onClose()
-        onClosed()
+        onClosed(e.currentTarget)
       }}
       onCancel={(e) => {
         // Esc: 바로 닫지 않고 닫히는 전환을 거친다
