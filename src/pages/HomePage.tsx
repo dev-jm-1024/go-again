@@ -23,7 +23,7 @@ import { groupByStation, HOME_STATION } from '../station'
 import { useListState } from '../listState'
 import { hintSeen, markHintSeen, ROW_SWIPE_HINT, takeSwipeHint } from '../swipeHint'
 import { AUDIENCES, type Audience, type Place } from '../types'
-import { countVisitable, groupByVisit, isPast, visitFit, type Visit, type When } from '../visitTime'
+import { countVisitable, groupByVisit, isPast, visitFit, visitLabel, type Visit, type When } from '../visitTime'
 import type { RecommendLocationState } from './RecommendPage'
 
 /** 목록에서 연 검색인지. 그러면 닫을 때 뒤로 간다. */
@@ -286,6 +286,9 @@ export function HomePage() {
   }
 
   const sheetPlace = places.find((p) => p.id === sheetId) ?? null
+  // "지금"은 상세의 영업 상태가 이미 알려 주므로 시간을 골랐을 때만 덧붙인다
+  const visitInfo = (place: Place | null | undefined) =>
+    searching && place && when && when !== 'now' ? { label: visitLabel(when, now), ...visitFit(place, when, now) } : undefined
   // 시트의 이전·다음은 지금 보이는 목록(탭·필터 적용) 안에서 돌고, 끝에서는 반대쪽 끝으로 간다
   // 열려 있는 동안 시간이 흘러 가게의 묶음이 바뀌어도 순서가 흔들리지 않게, 시트를 연 때의 순서를 쓴다
   const sheetIds = frozenOrder ?? visible.map((p) => p.id)
@@ -450,7 +453,7 @@ export function HomePage() {
             </div>
           </section>
 
-          {!narrow && detail && <PlaceDetail place={detail} />}
+          {!narrow && detail && <PlaceDetail place={detail} visit={visitInfo(detail)} />}
         </div>
       </main>
 
@@ -475,6 +478,7 @@ export function HomePage() {
       {/* 넓은 화면으로 바뀌면 시트를 닫는다 */}
       <PlaceSheet
         place={sheetPlace}
+        visit={visitInfo(sheetPlace)}
         open={narrow && sheetOpen}
         onClose={() => {
           setSheetOpen(false)

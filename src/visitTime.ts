@@ -66,6 +66,12 @@ export function visitLabel(visit: Visit, now: SeoulTime): string {
   return `${name}(${DAY_NAMES[dayOf(visit.date)]}) ${hoursLabel(visit)}`
 }
 
+/** 상세에 보일 고른 시간과 결과 */
+export interface VisitInfo extends VisitFit {
+  /** 예: '내일(수) 18:00 ~ 20:00' */
+  label: string
+}
+
 /** all: 고른 시간 내내 주문할 수 있음, part: 그중 일부만, unknown: 그날 영업시간을 모름, none: 못 감 */
 export type Fit = 'all' | 'part' | 'unknown' | 'none'
 export interface VisitFit {

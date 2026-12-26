@@ -121,10 +121,13 @@ export function TimeSheet({ open, onClose, value, now, countFor, onApply, onClos
   const [scrollable, setScrollable] = useState(false)
   useEffect(() => {
     const el = hoursRef.current
-    if (!el || !open) return
-    const measure = () => setScrollable(el.scrollHeight > el.clientHeight + 1)
+    const sheet = el?.closest('.sheet-body')
+    if (!el || !sheet || !open) return
+    // 아주 낮은 화면에서는 시간표가 아니라 시트 전체가 스크롤된다(App.css)
+    const measure = () => setScrollable([el, sheet].some((e) => e.scrollHeight > e.clientHeight + 1))
     const observer = new ResizeObserver(measure)
     observer.observe(el)
+    observer.observe(sheet)
     // 고른 시간이 가려져 있으면 보이는 데까지 내린다
     el.querySelector("[aria-pressed='true']")?.scrollIntoView({ block: 'nearest' })
     return () => observer.disconnect()

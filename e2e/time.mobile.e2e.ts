@@ -144,3 +144,21 @@ test('시간으로 찾은 결과에서 시트를 열면 보이는 결과 안에�
   await page.getByRole('button', { name: '이전 가게' }).tap()
   await expect(page.locator('#sheet-title')).toHaveText(list.at(-1)!.name)
 })
+
+for (const [width, height] of [[375, 380], [844, 340], [932, 380]]) {
+  test(`${width}×${height}(아주 낮은 화면): 아래 버튼이 늘 보이고, 시간표까지 스크롤해 고를 수 있다`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.getByRole('button', { name: '직접' }).tap()
+    await expect(sheet(page)).toBeVisible()
+    await expect.poll(() => sheet(page).evaluate((d) => d.getAnimations().length)).toBe(0)
+    const buttons = ['지우기', /\d+곳 보기/].map((name) => sheet(page).getByRole('button', { name }))
+    for (const b of buttons) await expect(b).toBeInViewport({ ratio: 1 })
+    const body = sheet(page).locator('.sheet-body')
+    await expect(hours(page)).toHaveAttribute('data-scrollable', 'true')
+    await body.evaluate((e) => (e.scrollTop = e.scrollHeight))
+    for (const b of buttons) await expect(b).toBeInViewport({ ratio: 1 })
+    // 끝까지 내리면 시간표의 마지막 줄이 버튼에 가려지지 않는다
+    await dragThrough(page, [await center(page, 21), await center(page, 24)])
+    await expect(picked(page)).toHaveText('21:00 ~ 24:00')
+  })
+}

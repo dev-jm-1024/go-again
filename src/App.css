@@ -540,6 +540,17 @@
   opacity: 0.5;
 }
 
+/* 고른 시간의 결과와 지금 상태를 한 묶음으로 */
+.status-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.status-lines:empty {
+  display: none;
+}
+
 /* 상세의 영업 상태 한 줄 */
 .status {
   font-size: 15px;
@@ -551,7 +562,11 @@
   color: var(--grey-700);
 }
 
-.status:is([data-state='open'], [data-state='soon']) strong {
+.status[data-fit='part'] strong {
+  color: var(--tile-meal-fg);
+}
+
+.status:is([data-state='open'], [data-state='soon'], [data-fit='all']) strong {
   color: var(--blue-strong);
 }
 
@@ -1155,6 +1170,33 @@ html:has(.sheet[open]) {
 
   .time-hour {
     min-height: 44px;
+  }
+}
+
+/*
+ * 아주 낮은 화면(휴대폰을 가로로 눕혔을 때 등): 시간표를 따로 스크롤하기에도 좁다.
+ * 시트 전체를 스크롤하고, "지우기"와 "보기" 버튼은 바닥에 붙여 늘 보이게 한다.
+ */
+@media (max-height: 430px) {
+  .time-sheet .time-section {
+    flex-shrink: 0;
+    min-height: 0;
+  }
+
+  .time-actions {
+    position: sticky;
+    z-index: 1;
+    /* sticky는 안쪽 여백만큼 위에 멈추므로 그만큼 내리고, 여백도 흰 바탕으로 덮는다 */
+    bottom: calc(-1 * var(--sheet-pad-bottom));
+    margin: 0 -24px calc(-1 * var(--sheet-pad-bottom));
+    padding: 12px 24px;
+    background: #fff;
+    box-shadow: 0 -1px 0 var(--grey-200);
+  }
+
+  /* 끌어서 고를 때 버튼에 가려지지 않는 데까지 올린다 */
+  .time-hour {
+    scroll-margin-bottom: 88px;
   }
 }
 

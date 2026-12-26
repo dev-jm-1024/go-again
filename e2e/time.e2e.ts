@@ -194,3 +194,17 @@ test('창을 열어 둔 채 자정이 지나면 새 날짜로 다시 시작한�
   await expect(dialog(page).locator('.time-picked strong')).toHaveText('10:00 ~ 11:00')
   await expect(dialog(page).getByRole('button', { name: '오늘, 수요일 16일' })).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('시간으로 찾았으면 상세도 그 시간의 결과를 먼저 보여 준다', async ({ page }) => {
+  await freezeAt(page, '2026-12-15 21:30')
+  await page.goto('?search=1')
+  await chip(page, '저녁').click()
+  await page.getByRole('searchbox').fill('킹콩')
+  const lines = page.locator('.detail .status')
+  await expect(lines).toHaveText(['내일(수) 18:00 ~ 20:00 · 20:00까지 주문', /^지금은 영업 끝 · 내일 09:30에 열어요$/])
+  // 시간을 풀거나 "지금"이면 전처럼 지금 상태만
+  await chip(page, '저녁').click()
+  await expect(lines).toHaveText([/^영업 끝/])
+  await chip(page, '지금').click()
+  await expect(lines).toHaveText([/^영업 끝/])
+})
