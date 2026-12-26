@@ -24,17 +24,35 @@ test('시트에서 저장하고, 즐겨찾기 안에서만 넘겨 본다', async
 
   await page.getByRole('button', { name: '즐겨찾기 보기' }).tap()
   await expect(page.locator('.list li')).toHaveCount(2)
-  const name = await rowButton(page, 0).locator('.row-name').innerText()
   await rowButton(page, 0).tap()
   await expect(page.locator('.sheet-count')).toHaveText('1 / 2')
-  // 시트를 연 채 별을 꺼도 넘겨 보던 순서가 그대로다
+  // 시트를 연 채 별을 꺼도 넘겨 보던 순서가 그대로고, 다시 눌러 되돌릴 수 있다
   await star.tap()
   await expect(page.locator('.sheet-count')).toHaveText('1 / 2')
+  await expect(page.locator('.list li')).toHaveCount(2)
+  await star.tap()
+  await page.getByRole('button', { name: '닫기', exact: true }).tap()
+  await expect(sheet).toHaveCount(0)
+  await expect(rowButton(page, 0)).toBeFocused()
+  await expect(page.locator('.row-favorite')).toHaveCount(2)
 
-  // 뒤로 가면 시트와 함께 닫히고 목록으로 돌아온다. 시트를 연 줄이 목록에도 있으므로 초점은 그 줄로 간다.
+  // 별을 끄고 시트를 닫으면 그 줄이 빠지고, 초점은 제목으로 간다
+  const name = await rowButton(page, 0).locator('.row-name').innerText()
+  await rowButton(page, 0).tap()
+  await star.tap()
+  await page.getByRole('button', { name: '닫기', exact: true }).tap()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.locator('.list li')).toHaveCount(1)
+  await expect(row(page, name)).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: '즐겨찾기' })).toBeFocused()
+
+  // 시트를 연 채 뒤로 가면 시트와 함께 닫히고 목록으로 돌아온다. 시트를 연 줄이 목록에도 있으므로 초점은 그 줄로 간다.
+  const last = await rowButton(page, 0).locator('.row-name').innerText()
+  await rowButton(page, 0).tap()
+  await expect(sheet).toBeVisible()
   await page.goBack()
   await expect(sheet).toHaveCount(0)
-  await expect(row(page, name).locator('button.row')).toBeFocused()
+  await expect(row(page, last).locator('button.row')).toBeFocused()
   await expect(page.getByRole('button', { name: '즐겨찾기 보기' })).toBeVisible()
   await expect(page.locator('.row-favorite')).toHaveCount(1)
 })

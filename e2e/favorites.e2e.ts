@@ -57,26 +57,71 @@ test('닫으면 보던 탭·종류로 돌아오고 초점이 별 버튼으로 �
   await expect(openButton(page)).toBeFocused()
 })
 
-test('즐겨찾기 화면에서 별을 꺼도 나갈 때까지 남아 있어 되돌릴 수 있다', async ({ page }) => {
+test('즐겨찾기 화면에서 별을 끄면 바로 빠지고, 남아 있는 카드에서 되돌릴 수 있다', async ({ page }) => {
   await save(page, '["hetssal","sojil"]')
   await page.goto('?favorites=1')
   await expect(page.locator('.count')).toHaveText('모두 2곳')
-  await rowButton(page, 0).click()
+  // 고르지 않고 처음부터 보이던 맨 위 가게의 별을 바로 꺼도 카드가 다음 가게로 넘어가지 않는다
   const name = await page.locator('.detail .detail-name').innerText()
+  const before = await names(page)
   await star(page).click()
-  await expect(star(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.count')).toHaveText('모두 1곳')
+  await expect(page.locator('.list li')).toHaveCount(1)
   await expect(page.locator('.detail .detail-name')).toHaveText(name)
-  await expect(page.locator('.list li')).toHaveCount(2)
-  await expect(page.locator('.row-favorite')).toHaveCount(1)
+  await expect(star(page)).toHaveAttribute('aria-pressed', 'false')
   await star(page).click()
-  await expect(page.locator('.row-favorite')).toHaveCount(2)
+  await expect.poll(() => names(page)).toEqual(before)
+  await expect(page.locator('.count')).toHaveText('모두 2곳')
+
+  // 다른 가게를 고르면 카드도 넘어간다
   await star(page).click()
+  await expect(page.locator('.list li')).toHaveCount(1)
+  await rowButton(page, 0).click()
+  await expect(page.locator('.detail .detail-name')).not.toHaveText(name)
+  // 마지막 한 곳까지 빼면 안내가 나오고, 카드는 되돌릴 수 있게 남는다
+  await star(page).click()
+  await expect(page.locator('.favorites-empty')).toBeVisible()
+  await expect(star(page)).toHaveAttribute('aria-pressed', 'false')
 
   // 주소로 바로 들어왔으므로 닫으면 목록으로 바뀐다
   await closeButton(page).click()
   await expectList(page)
-  await openButton(page).click()
-  await expect(page.locator('.list li')).toHaveCount(1)
+  await expect(page.locator('.row-favorite')).toHaveCount(0)
+})
+
+test('빠지는 줄은 접히며 사라지고, 접히는 중에 별을 다시 누르면 돌아온다', async ({ page }) => {
+  await save(page, '["hetssal","sojil"]')
+  await page.goto('?favorites=1')
+  const folding = page.locator('.row-item[inert]')
+  // 접히는 도중을 볼 수 있게 애니메이션을 멈춰 둔다
+  await star(page).evaluate(async (b: HTMLElement) => {
+    b.click()
+    await new Promise(requestAnimationFrame)
+    for (const a of document.querySelector('.row-item[inert]')!.getAnimations()) {
+      a.pause()
+      a.currentTime = 60
+    }
+  })
+  await expect(folding).toHaveCount(1)
+  const { height, full } = await folding.evaluate((el) => ({ height: el.getBoundingClientRect().height, full: el.scrollHeight }))
+  expect(height).toBeGreaterThan(0)
+  expect(height).toBeLessThan(full)
+  await star(page).click()
+  await expect(folding).toHaveCount(0)
+  await expect(page.locator('.list li')).toHaveCount(2)
+  await expect.poll(() => page.locator('.list li').first().evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBe(full)
+})
+
+test('움직임 줄이기 설정이면 접히는 효과 없이 바로 사라진다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await save(page, '["hetssal","sojil"]')
+  await page.goto('?favorites=1')
+  const left = await star(page).evaluate(async (b: HTMLElement) => {
+    b.click()
+    await new Promise(requestAnimationFrame)
+    return document.querySelectorAll('.list li').length
+  })
+  expect(left).toBe(1)
 })
 
 test('없어진 가게의 id나 깨진 값이 저장돼 있어도 열린다', async ({ page }) => {

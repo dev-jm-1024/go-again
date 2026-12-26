@@ -105,8 +105,13 @@ export function HomePage() {
   const [view, setView] = useState(viewInUrl)
   const searching = view === 'search'
   const favorites = useFavorites()
-  // 즐겨찾기 화면을 연 때의 목록. 별을 꺼도 나갈 때까지 남겨 두어 잘못 눌렀을 때 되돌릴 수 있게 한다.
-  const [keptFavorites, setKeptFavorites] = useState(favorites)
+  // 즐겨찾기 화면에 그려 둔 줄. 별을 끄면 접히는 동안 남아 있다가 빠진다(leaving).
+  const [favoriteRows, setFavoriteRows] = useState(favorites)
+  if (view === 'favorites' && favorites.some((id) => !favoriteRows.includes(id))) {
+    setFavoriteRows([...new Set([...favoriteRows, ...favorites])])
+  }
+  // 즐겨찾기 화면의 오른쪽 카드. 별을 꺼서 목록에서 빠져도 다른 가게를 고를 때까지 그대로 두어, 별을 다시 눌러 되돌릴 수 있게 한다.
+  const [favoriteCardId, setFavoriteCardId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   // 언제 갈지. 고르면 결과를 그 시간에 갈 수 있는 정도로 묶는다(visitTime.ts).
   const [when, setWhen] = useState<When | null>(null)
@@ -121,7 +126,8 @@ export function HomePage() {
   if (viewInUrl !== prevViewInUrl) {
     setPrevViewInUrl(viewInUrl)
     setView(viewInUrl)
-    setKeptFavorites(favorites)
+    setFavoriteRows(favorites)
+    setFavoriteCardId(null)
     if (viewInUrl !== 'search') {
       setQuery('')
       setWhen(null)
@@ -189,8 +195,11 @@ export function HomePage() {
     view === 'search'
       ? searchByName(places, query)
       : view === 'favorites'
-        ? places.filter((p) => keptFavorites.includes(p.id) || favorites.includes(p.id))
+        ? places.filter((p) => favoriteRows.includes(p.id))
         : filterFor(tab, kind)
+  // 별을 꺼서 접히는 중인 줄. 시트가 열려 있는 동안에는(frozenOrder) 두었다가 닫힌 뒤에 접는다.
+  const leaving = view === 'favorites' ? favoriteRows.filter((id) => !favorites.includes(id) && !frozenOrder?.includes(id)) : []
+  const staying = (list: Place[]) => list.filter((p) => !leaving.includes(p.id))
   const sorted = sortForList(found, now)
   const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
@@ -207,11 +216,17 @@ export function HomePage() {
         .map((g) => ({ key: g.fit as string, title: g.title, hideTitle: false, places: g.places }))
     : // 기준 역 묶음은 제목을 보이지 않게 두고, 화면 낭독기의 제목 목록에는 넣는다. 다른 역은 맨 위에 와도(검색) 보인다
       stations.map((g) => ({ key: g.station, title: `${g.station} 근처`, hideTitle: g.station === HOME_STATION, places: g.places }))
-  const visible = groups.flatMap((g) => g.places)
+  const visible = staying(groups.flatMap((g) => g.places))
+  /** 접히는 중인 줄까지 다 사라졌을 때 비었다고 알린다 */
+  const nothingDrawn = visible.length === 0 && leaving.length === 0
   const hintId = visible.find((p) => p.location)?.id
   // 고른 장소가 필터로 사라졌으면 넓은 화면의 카드는 첫 장소를 보여 준다.
   // 시간이 흘러 고른 가게가 접어 둔 "못 가는 곳"으로 넘어가도 카드는 그대로 둔다(그래서 visible이 아니라 found에서 찾는다).
-  const detail = found.find((p) => p.id === selectedId) ?? visible[0]
+  const detail =
+    staying(found).find((p) => p.id === selectedId) ??
+    (view === 'favorites' ? places.find((p) => p.id === favoriteCardId) : undefined) ??
+    visible[0]
+  if (view === 'favorites' && detail && detail.id !== favoriteCardId) setFavoriteCardId(detail.id)
 
   const pickTab = (next: Audience) => {
     if (next === tab) return
@@ -234,7 +249,8 @@ export function HomePage() {
     // iOS는 누른 순간에 바로 초점을 줘야 자판을 띄운다. 주소가 바뀌기를 기다리지 않고 검색창을 먼저 그린다.
     flushSync(() => {
       setView(next)
-      setKeptFavorites(favorites)
+      setFavoriteRows(favorites)
+      setFavoriteCardId(null)
     })
     if (next === 'search') searchInput.current?.focus()
     // flushSync: 주소도 바로 반영한다. 늦게 반영되면 그 사이에 닫았을 때 주소가 바뀐 것을 몰라 연 화면에 갇힌다.
@@ -337,7 +353,7 @@ export function HomePage() {
   const renderGroup = (g: (typeof groups)[number]) => (
     <Fragment key={g.key}>
     <h2 className={g.hideTitle ? 'visually-hidden' : 'list-group'}>
-      {g.title} <span className="list-group-count">{g.places.length}곳</span>
+      {g.title} <span className="list-group-count">{staying(g.places).length}곳</span>
     </h2>
     <ul className="list">
       {g.places.map((place) => (
@@ -358,6 +374,8 @@ export function HomePage() {
             markHintSeen(ROW_SWIPE_HINT)
             setRowHint(false)
           }}
+          leaving={leaving.includes(place.id)}
+          onLeft={() => setFavoriteRows((rows) => rows.filter((id) => id !== place.id))}
         />
       ))}
     </ul>
@@ -456,7 +474,7 @@ export function HomePage() {
             <div className="results">
               {/* 시간으로 묶었으면 묶음마다 개수가 있으므로, 전체 개수는 화면 낭독기에만 알린다 */}
               {/* 즐겨찾기가 비었으면 "0곳" 대신 아래 안내가 알려 준다 */}
-              <div className={byTime || (view === 'favorites' && visible.length === 0) ? 'visually-hidden' : 'results-head'}>
+              <div className={byTime || (view === 'favorites' && nothingDrawn) ? 'visually-hidden' : 'results-head'}>
                 <p className="count" aria-live="polite">
                   {byTime
                     ? `갈 수 있는 곳 ${visitable}곳`
@@ -466,14 +484,14 @@ export function HomePage() {
                     stations.length > 1 &&
                     ` (${stations
                       .filter((g) => g.station !== HOME_STATION)
-                      .map((g) => `${g.station} ${g.places.length}곳`)
+                      .map((g) => `${g.station} ${staying(g.places).length}곳`)
                       .join(', ')} 포함)`}
                 </p>
               </div>
 
             {searching && when && when !== 'now' && isPast(when, now) ? (
               <p className="empty">이미 지난 시간이에요. 시간을 다시 골라 주세요.</p>
-            ) : visible.length > 0 ? (
+            ) : !nothingDrawn ? (
               <>
                 {groups.filter((g) => !(foldable && g.key === 'none')).map(renderGroup)}
                 {/* 시간만 골랐을 때 못 가는 곳을 펼치고 접는다 */}
@@ -537,8 +555,15 @@ export function HomePage() {
         open={narrow && sheetOpen}
         onClose={() => {
           setSheetOpen(false)
-          setFrozenOrder(null)
           setSheetHint(false)
+        }}
+        onClosed={(dialog) => {
+          // 시트에서 별을 끈 가게는 이때부터 접힌다. 다 내려간 뒤라 사라지는 것이 보인다.
+          flushSync(() => setFrozenOrder(null))
+          // 시트를 연 줄이 빠지면 돌아간 초점을 잃으므로 제목으로 옮긴다
+          if (view === 'favorites' && (focusLost(dialog) || document.activeElement?.closest('[inert]'))) {
+            document.getElementById('page-title')?.focus({ preventScroll: true })
+          }
         }}
         position={sheetPosition}
         hint={sheetHint}

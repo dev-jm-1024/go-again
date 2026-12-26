@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { displayName } from '../listOrder'
 import { buildRouteLink, detectMobilePlatform, watchIosFallback } from '../naverMap'
 import type { SeoulTime } from '../openStatus'
@@ -12,6 +12,8 @@ import { StarIcon } from './StarIcon'
 const platform = detectMobilePlatform()
 /** 오른쪽으로 밀었을 때 드러나는 길찾기 칸의 너비(px) */
 const ACTION_WIDTH = 88
+/** 목록에서 빠지는 줄이 접히는 시간(ms) */
+const LEAVE_MS = 240
 
 interface Props {
   place: Place
@@ -34,12 +36,37 @@ interface Props {
   /** 처음 한 번: 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다 */
   peek: boolean
   onPeekEnd: () => void
+  /** 목록에서 빠지는 중이면 접히며 사라진다. 다 접히면 onLeft를 부른다. */
+  leaving: boolean
+  onLeft: () => void
 }
 
-export function PlaceListItem({ place, fullName, favorite, visit, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
+export function PlaceListItem({ place, fullName, favorite, visit, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd, leaving, onLeft }: Props) {
   const status = placeStatus(place, now)
   // 휴대폰이고 좌표가 있을 때만 밀어서 길찾기를 쓸 수 있다
   const route = opensSheet ? buildRouteLink(place, platform, window.location.origin) : null
+
+  const itemRef = useRef<HTMLLIElement>(null)
+  const left = useEffectEvent(onLeft)
+  // 줄마다 높이가 달라(이름이 두 줄일 수 있다) CSS 대신 지금 높이를 재서 접는다
+  useLayoutEffect(() => {
+    const item = itemRef.current
+    if (!leaving || !item) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      left()
+      return
+    }
+    const folding = item.animate(
+      [
+        { height: `${item.offsetHeight}px`, opacity: 1 },
+        { height: '0px', opacity: 0 },
+      ],
+      { duration: LEAVE_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+    )
+    folding.onfinish = () => left()
+    // 접히는 중에 다시 저장하면 제자리로 돌아온다
+    return () => folding.cancel()
+  }, [leaving])
 
   const rowRef = useRef<HTMLButtonElement>(null)
   const drag = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; offset: number } | null>(null)
@@ -113,7 +140,7 @@ export function PlaceListItem({ place, fullName, favorite, visit, selected, open
   }
 
   return (
-    <li className="row-item" data-closed={visit?.fit === 'none' || undefined} data-swiped={swiped || undefined}>
+    <li ref={itemRef} className="row-item" inert={leaving} data-closed={visit?.fit === 'none' || undefined} data-swiped={swiped || undefined}>
       {route && (
         <a
           className="row-action"

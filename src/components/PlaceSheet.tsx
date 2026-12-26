@@ -15,6 +15,8 @@ interface Props {
   visit?: VisitInfo
   open: boolean
   onClose: () => void
+  /** 내려가는 전환까지 끝나 완전히 닫힌 뒤 */
+  onClosed?: (dialog: HTMLDialogElement) => void
   /** 지금 목록에서 몇 번째인지(1부터)와 전체 개수 */
   position: { index: number; total: number } | null
   /** 이전·다음 가게. 끝에서는 반대쪽 끝으로 돌아간다. */
@@ -31,7 +33,7 @@ interface Props {
 /** 이 거리(px)보다 길게 좌우로 밀면 다음·이전 가게로 넘긴다 */
 const SWIPE_DISTANCE = 60
 /** 좁은 화면에서 아래에서 올라오는 상세 시트 */
-export function PlaceSheet({ place, visit, open, onClose, position, onPrev, onNext, hint, onHintEnd, dir }: Props) {
+export function PlaceSheet({ place, visit, open, onClose, onClosed, position, onPrev, onNext, hint, onHintEnd, dir }: Props) {
   // 브라우저는 첫 버튼(이전)에 초점을 두는데, 제목에 두어야 화면 낭독기가 가게 이름부터 읽는다
   const ref = useSheetDialog(open, 'sheet-title')
   const backdrop = useBackdropClose(onClose)
@@ -104,7 +106,10 @@ export function PlaceSheet({ place, visit, open, onClose, position, onPrev, onNe
       ref={ref}
       className="sheet"
       aria-labelledby="sheet-title"
-      onClose={onClose}
+      onClose={(e) => {
+        onClose()
+        onClosed?.(e.currentTarget)
+      }}
       onCancel={(e) => {
         // Esc: 바로 닫지 않고 닫히는 전환을 거친다
         e.preventDefault()
