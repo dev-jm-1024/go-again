@@ -99,7 +99,7 @@ test('빠지는 줄은 접히며 사라지고, 접히는 중에 별을 다시 �
     await new Promise(requestAnimationFrame)
     for (const a of document.querySelector('.row-item[inert]')!.getAnimations()) {
       a.pause()
-      a.currentTime = 60
+      a.currentTime = 220
     }
   })
   await expect(folding).toHaveCount(1)
@@ -109,7 +109,54 @@ test('빠지는 줄은 접히며 사라지고, 접히는 중에 별을 다시 �
   await star(page).click()
   await expect(folding).toHaveCount(0)
   await expect(page.locator('.list li')).toHaveCount(2)
+  await expect.poll(() => page.locator('.list li').first().evaluate((el) => el.getAnimations().length)).toBe(0)
   await expect.poll(() => page.locator('.list li').first().evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBe(full)
+})
+
+test('식당과 카페가 섞여 있으면 나눠 보이고, 각각 영업 중인 곳부터 가나다순이다', async ({ page }) => {
+  // 화 16:10. 햇쌀은 브레이크타임이다.
+  await freezeAt(page, '2026-12-15 16:10')
+  await save(page, '["sojil","hetssal","yeokjeon-gukbap","gumo-coffee","gangsan-galbi","cheongdam-seolleongtang"]')
+  await page.goto('?favorites=1')
+  const titles = page.locator('h2.list-group')
+  await expect(titles).toHaveText([/^식당 4곳$/, /^카페 2곳$/])
+  const lists = await page.locator('.list').evaluateAll((uls) =>
+    uls.map((ul) =>
+      [...ul.querySelectorAll('li')].map((li) => ({
+        name: li.querySelector('.row-name')!.textContent!,
+        open: ['open', 'soon'].includes(li.querySelector<HTMLElement>('.row-status')?.dataset.state ?? ''),
+      })),
+    ),
+  )
+  for (const list of lists) {
+    const sorted = [...list].sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name, 'ko'))
+    expect(list).toEqual(sorted)
+  }
+  // 영업 중인 곳과 아닌 곳이 함께 있어야 순서를 제대로 확인한 것이다
+  expect(new Set(lists.flat().map((r) => r.open)).size).toBe(2)
+  // 역으로 묶지 않으므로 다른 역은 줄에 적는다
+  await expect(row(page, '강산연탄갈비').locator('.row-sub')).toContainText('태평역')
+})
+
+test('한 종류만 남으면 제목이 사라지고, 되돌리면 자리를 펴며 다시 나온다', async ({ page }) => {
+  await save(page, '["hetssal","sojil"]')
+  await page.goto('?favorites=1')
+  const titles = page.locator('h2.list-group')
+  await expect(titles).toHaveCount(2)
+  await page.getByRole('button', { name: '편집' }).click()
+  await page.locator('.list').getByRole('checkbox', { name: '소질' }).click()
+  await page.getByRole('button', { name: '1곳 해제' }).click()
+  await expect(titles).toHaveCount(0)
+  await expect(page.locator('.list li')).toHaveCount(1)
+  const entering = await page.getByRole('button', { name: '되돌리기' }).evaluate(async (b: HTMLElement) => {
+    b.click()
+    await new Promise(requestAnimationFrame)
+    return document.querySelectorAll('.list li[data-folding], h2[data-folding]').length
+  })
+  // 돌아온 줄 하나와 제목 둘. 원래 있던 줄은 움직이지 않는다.
+  expect(entering).toBe(3)
+  await expect(page.locator('[data-folding]')).toHaveCount(0)
+  await expect(titles).toHaveCount(2)
 })
 
 test('움직임 줄이기 설정이면 접히는 효과 없이 바로 사라진다', async ({ page }) => {
@@ -149,7 +196,7 @@ test.describe('편집', () => {
     await expect.poll(() => names(page)).toEqual(['구모 커피 삼에프'])
     await expect(page.locator('.count')).toHaveText('모두 1곳')
     await expect(page.getByRole('checkbox')).toHaveCount(0)
-    await expect(toast(page)).toContainText('2곳을 해제했어요')
+    await expect(toast(page)).toContainText('즐겨찾기에서 2곳을 뺐어요')
     await page.getByRole('button', { name: '되돌리기' }).click()
     await expect(page.locator('.count')).toHaveText('모두 3곳')
     await expect(toast(page).getByRole('button')).toHaveCount(0)

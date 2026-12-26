@@ -330,13 +330,27 @@
   font-weight: 500;
   color: #fff;
   white-space: nowrap;
-  transform: translateX(-50%);
+  transform: translate(-50%, 0);
+  transition:
+    opacity var(--dur-base) var(--ease-state),
+    transform 320ms var(--ease-move),
+    visibility 0s;
 }
 
 .undo-toast[data-visible='false'] {
-  /* 칸은 남기되(화면 낭독기) 보이지 않게 */
-  padding: 0;
-  background: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 16px);
+  transition:
+    opacity var(--dur-base) var(--ease-state),
+    transform var(--dur-base) var(--ease-move),
+    visibility 0s linear var(--dur-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-toast[data-visible='false'] {
+    transform: translate(-50%, 0);
+  }
 }
 
 .undo-toast button {
@@ -348,6 +362,15 @@
   font-weight: 700;
   color: #9ecbff;
   cursor: pointer;
+}
+
+/* 즐겨찾기의 "식당"·"카페" 제목. 첫 제목은 개수 바로 아래라 조금만 띄운다 */
+.layout[data-view='favorites'] .list-group {
+  margin-inline: 16px;
+}
+
+.layout[data-view='favorites'] .results-head + .list-group {
+  margin-top: 16px;
 }
 
 .favorites-note {
@@ -637,8 +660,8 @@
   min-width: 0;
 }
 
-/* 즐겨찾기에서 빠져 접히는 줄(PlaceListItem.tsx) */
-.row-item[inert] {
+/* 즐겨찾기에서 빠지며 접히거나 되돌려서 펴지는 줄과 제목(useFold.ts) */
+[data-folding] {
   overflow: hidden;
 }
 
@@ -1000,7 +1023,8 @@
     margin-top: -12px;
   }
 
-  .favorites-note {
+  .favorites-note,
+  .layout[data-view='favorites'] .list-group {
     margin-inline: 0;
   }
 
@@ -2107,7 +2131,7 @@ html:has(.sheet[open]) {
 }
 
 /*
- * 휴대폰: 목록 줄을 오른쪽으로 밀면 왼쪽에 길찾기 칸이 드러난다.
+ * 휴대폰: 목록 줄을 오른쪽으로 밀면 왼쪽에 길찾기 칸이, 즐겨찾기에서 왼쪽으로 밀면 오른쪽에 제거 칸이 드러난다.
  * 줄(.row)이 흰 바탕으로 칸을 덮고 있다가 밀린 만큼 비켜 준다.
  */
 @media (max-width: 899px) {
@@ -2139,8 +2163,12 @@ html:has(.sheet[open]) {
     outline-offset: -2px;
   }
 
-  .row-item[data-swiped] .row {
+  .row-item[data-swiped='route'] .row {
     transform: translateX(88px);
+  }
+
+  .row-item[data-swiped='remove'] .row {
+    transform: translateX(-88px);
   }
 
   .row-action {
@@ -2152,7 +2180,9 @@ html:has(.sheet[open]) {
     justify-content: center;
     gap: 4px;
     width: 88px;
+    padding: 0;
     background: var(--blue-strong);
+    border: 0;
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
@@ -2161,6 +2191,15 @@ html:has(.sheet[open]) {
 
   .row-action:active {
     background: var(--blue-deep);
+  }
+
+  .row-action[data-action='remove'] {
+    inset: 0 0 0 auto;
+    background: var(--grey-700);
+  }
+
+  .row-action[data-action='remove']:active {
+    background: var(--grey-800);
   }
 
   .row[data-peek] {
