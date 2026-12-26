@@ -1,8 +1,11 @@
 import { useRef, type MouseEvent, type PointerEvent } from 'react'
+import { displayName } from '../listOrder'
 import { buildRouteLink, detectMobilePlatform, watchIosFallback } from '../naverMap'
 import type { SeoulTime } from '../openStatus'
 import { placeStatus, placeTodayHours } from '../placeStatus'
 import type { Place } from '../types'
+import { HOME_STATION, stationOf } from '../station'
+import type { VisitFit } from '../visitTime'
 import { PlaceTile } from './PlaceTile'
 
 const platform = detectMobilePlatform()
@@ -11,6 +14,10 @@ const ACTION_WIDTH = 88
 
 interface Props {
   place: Place
+  /** 짧은 이름 대신 전체 상호명을 보인다(검색 결과. 이름의 어디가 맞았는지 알 수 있게) */
+  fullName: boolean
+  /** 시간으로 찾았을 때 그 시간에 갈 수 있는지. 지금 영업 상태 대신 보인다. */
+  visit?: VisitFit
   /** 넓은 화면에서 오른쪽 카드에 보이는 장소인지 */
   selected: boolean
   /** 좁은 화면이면 누를 때 시트가 열린다 */
@@ -26,7 +33,7 @@ interface Props {
   onPeekEnd: () => void
 }
 
-export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
+export function PlaceListItem({ place, fullName, visit, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd }: Props) {
   const status = placeStatus(place, now)
   // 휴대폰이고 좌표가 있을 때만 밀어서 길찾기를 쓸 수 있다
   const route = opensSheet ? buildRouteLink(place, platform, window.location.origin) : null
@@ -103,7 +110,7 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
   }
 
   return (
-    <li className="row-item" data-swiped={swiped || undefined}>
+    <li className="row-item" data-closed={visit?.fit === 'none' || undefined} data-swiped={swiped || undefined}>
       {route && (
         <a
           className="row-action"
@@ -148,16 +155,24 @@ export function PlaceListItem({ place, selected, opensSheet, onSelect, now, swip
       >
         <PlaceTile place={place} size="m" />
         <span className="row-text">
-          <span className="row-name">{place.listName ?? place.name}</span>
+          <span className="row-name">{fullName ? place.name : displayName(place)}</span>
           <span className="row-sub">
             {/* 요일마다 시간이 달라 요약과 오늘 상태가 어긋나 보이지 않게, 오늘 영업시간을 보여 준다 */}
-            {place.category} · {placeTodayHours(place, now) ?? place.hoursSummary}
+            {place.category}
+            {/* 시간으로 찾으면 역별로 묶지 않으므로 다른 역이면 여기에 적는다 */}
+            {visit ? stationOf(place) !== HOME_STATION && ` · ${stationOf(place)}` : ` · ${placeTodayHours(place, now) ?? place.hoursSummary}`}
           </span>
         </span>
-        {status && (
-          <span className="row-status" data-state={status.state}>
-            {status.label}
+        {visit ? (
+          <span className="row-status" data-fit={visit.fit}>
+            {visit.text}
           </span>
+        ) : (
+          status && (
+            <span className="row-status" data-state={status.state}>
+              {status.label}
+            </span>
+          )
         )}
         {opensSheet && (
           // 눌러서 상세를 볼 수 있다는 표시

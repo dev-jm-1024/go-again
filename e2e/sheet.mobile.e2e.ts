@@ -238,10 +238,96 @@ test.describe('상세 버튼 줄(길찾기·네이버 지도·공유)', () => {
 test('첫 방문이면 맨 윗줄에 좌표가 없어도 길찾기 안내(줄 살짝 밀기)를 보여 준다', async ({ browser }) => {
   // 이 파일의 다른 테스트와 달리 안내를 본 적 없는 새 화면에서 시작한다
   const page = await browser.newPage()
-  // 수요일 낮에는 구모 커피가 맨 위다
-  await freezeAt(page, '2026-12-16 12:00')
+  // 수요일 아침에는 좌표가 없는 모란 카페 키모가 맨 위다
+  await freezeAt(page, '2026-12-16 09:30')
   await page.goto('')
-  await expect(page.locator('.list li').first()).toContainText('구모 커피')
+  const first = page.locator('.list li').first()
+  await expect(first).toContainText('모란 카페 키모')
+  await expect(first.locator('.row-action')).toHaveCount(0)
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), ROW_SWIPE_HINT)).toBe('1')
   await page.close()
+})
+
+test('시트 아래 블러는 바닥에 붙어 있고(중간에 끊긴 선이 없게), 끝까지 내리면 사라진다', async ({ page }) => {
+  await freezeAt(page, '2026-12-15 12:00')
+  await page.goto('?place=uijeongbu-budae')
+  await expect(sheet(page)).toBeVisible()
+  const body = page.locator('dialog.sheet[open] .sheet-body')
+  // 블러는 가상 요소라 위치를 바로 잴 수 없다. 누름을 받게 만들어, 버튼 위의 점을 블러가 덮는지로 잰다.
+  await page.addStyleTag({ content: '.sheet-body::after { pointer-events: auto !important; }' })
+  // 올라오는 전환이 끝나야 위치를 잴 수 있다
+  await expect.poll(() => sheet(page).evaluate((d) => Math.round(d.getBoundingClientRect().bottom - innerHeight))).toBe(0)
+
+  const covered = await body.evaluate((el) => {
+    const button = el.querySelector('.map-button')!
+    const bottom = el.getBoundingClientRect().bottom
+    // 버튼의 가운데가 시트 바닥에 걸치게 내린다
+    const at = button.getBoundingClientRect()
+    el.scrollTop += at.top + at.height / 2 - bottom
+    const { left, width, top } = button.getBoundingClientRect()
+    const hit = (y: number) => document.elementFromPoint(left + width / 2, y) === el
+    return { overlaps: top < bottom - 10, atBottom: hit(bottom - 1), above: hit(top + 1) }
+  })
+  expect(covered).toEqual({ overlaps: true, atBottom: true, above: true })
+
+  const end = await body.evaluate((el) => {
+    el.scrollTop = el.scrollHeight
+    return el.getBoundingClientRect().bottom - el.querySelector('.map-button')!.getBoundingClientRect().bottom
+  })
+  // 블러 상자가 스크롤을 늘리지 않아 마지막 버튼 아래에는 안쪽 여백만 남는다
+  expect(end).toBeCloseTo(24, 0)
+  await expect.poll(() => body.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('0')
+})
+
+test('시트가 조금만 넘치면 가려진 만큼만 흐려지고, 다 보이는 버튼은 또렷하다', async ({ page }) => {
+  await freezeAt(page, '2026-12-26 23:34')
+  await page.goto('?place=sinsagol-gamjatang')
+  await expect(sheet(page)).toBeVisible()
+  const body = page.locator('dialog.sheet[open] .sheet-body')
+  // 넉넉한 화면에서 내용 전체의 높이를 잰다. 너비가 바뀌어 줄이 다시 나뉜 뒤의 값이어야 한다.
+  await page.setViewportSize({ width: 360, height: 1000 })
+  await expect.poll(() => body.evaluate((e) => e.clientWidth)).toBe(360)
+  await page.evaluate(() => document.fonts.ready)
+  const full = await body.evaluate((e) => e.scrollHeight)
+  const look = () =>
+    body.evaluate((e) => {
+      const s = getComputedStyle(e)
+      return {
+        over: e.scrollHeight - e.clientHeight,
+        top: parseFloat(s.getPropertyValue('--fade-top')),
+        bottom: parseFloat(s.getPropertyValue('--fade-bottom')),
+        blur: Number(getComputedStyle(e, '::after').opacity),
+        // 버튼 아래로 남은 거리. 흐려지는 높이보다 크면 버튼은 또렷하다
+        below: e.getBoundingClientRect().bottom - e.querySelector('.map-button')!.getBoundingClientRect().bottom,
+      }
+    })
+  for (const over of [10, 14, 60, 200]) {
+    // 시트는 화면 높이의 85%까지 커진다
+    await page.setViewportSize({ width: 360, height: Math.round((full - over) / 0.85) })
+    // 크기를 바꾼 뒤와 그 크기로 새로 열었을 때가 같아야 한다
+    if (over !== 14) {
+      await page.goto('?place=sinsagol-gamjatang')
+      await expect(sheet(page)).toBeVisible()
+    }
+    // 스크롤에 묶인 값은 다음 화면을 그릴 때 바뀐다. 바로 읽으면 직전 값일 수 있어, 맞을 때까지 다시 읽는다.
+    // 글꼴 등에 따라 몇 px 다를 수 있으므로, 넘친 양은 실제로 잰 값을 쓴다.
+    await expect(async () => {
+      const s = await look()
+      const hidden = Math.min(s.over, 96)
+      expect(s.over).toBeGreaterThan(0)
+      expect(Math.abs(s.over - over)).toBeLessThanOrEqual(6)
+      expect(Math.abs(s.bottom - hidden), `${over}px 넘침`).toBeLessThanOrEqual(1)
+      expect(Math.abs(s.blur - hidden / 96)).toBeLessThan(0.02)
+      expect(s.top).toBe(0)
+      if (s.over <= 12) expect(s.bottom).toBeLessThanOrEqual(s.below)
+    }).toPass({ timeout: 5000 })
+    // 끝까지 내리면 아래는 또렷하고 위가 흐려진다
+    await body.evaluate((e) => (e.scrollTop = e.scrollHeight))
+    await expect(async () => {
+      const s = await look()
+      expect(s.bottom).toBeLessThan(0.5)
+      expect(Math.abs(s.top - Math.min(s.over, 40))).toBeLessThanOrEqual(1)
+    }).toPass({ timeout: 5000 })
+    await body.evaluate((e) => (e.scrollTop = 0))
+  }
 })

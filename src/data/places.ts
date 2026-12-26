@@ -479,8 +479,10 @@ export const places: Place[] = [
     hours: '수~월 11:00 ~ 20:00 / 매주 화요일 휴무',
     openHours: ['11:00-20:00', '11:00-20:00', '', '11:00-20:00', '11:00-20:00', '11:00-20:00', '11:00-20:00'],
     naverMapUrl: 'https://map.naver.com/p/entry/place/2080151758',
+    location: { lat: 37.4311913, lng: 127.1361481 },
     sources: [
       { fields: ['address', 'hours', 'openHours', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2080151758', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { ...SBIZ_LOCATION, verifiedAt: '2026-12-26', note: '상호는 데이터에 없어, 같은 도로명주소(제일로 45)·지번(성남동 3761)의 건물 좌표를 씀' },
     ],
   },
   {

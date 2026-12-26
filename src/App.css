@@ -22,11 +22,81 @@
   font-weight: 700;
 }
 
+/* 메인 오른쪽 위 검색(돋보기). "지역" 왼쪽에 붙는다 */
+.search-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.search-button:hover,
+.search-button:active {
+  background: var(--grey-100);
+}
+
+/* 검색 중: 위쪽 막대가 뒤로 가기 + 검색창이 된다 */
+.search-form {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+  margin-left: 4px;
+}
+
+.search-input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 44px 0 16px;
+  appearance: none;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 14px;
+  /* 16px보다 작으면 iOS가 화면을 확대한다 */
+  font: inherit;
+  font-size: 16px;
+  color: var(--grey-900);
+}
+
+.search-input::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+
+/* 브라우저가 그리는 지우기 버튼 대신 .search-clear를 쓴다 */
+.search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 14px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
 /* 메인 오른쪽 위 "지역". 글자 끝이 본문 오른쪽 선에 맞게 안쪽 여백만큼 밖으로 뺀다 */
 .region-button {
   min-width: 44px;
   min-height: 44px;
-  margin-left: auto;
   margin-right: -10px;
   padding: 0 10px;
   background: none;
@@ -152,6 +222,89 @@
 .list-area {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* 검색 중에는 제목·탭·종류가 없어 결과가 검색창 바로 아래에서 시작한다 */
+.layout[data-searching] {
+  margin-top: 0;
+}
+
+.layout[data-searching] .results-head {
+  margin-top: 20px;
+}
+
+/* 검색창 아래의 시간 고르기 */
+.time-chips {
+  display: flex;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.time-chip {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid var(--grey-200);
+  border-radius: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+/* 보이는 높이는 40px, 누르는 영역은 44px */
+.time-chip::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+
+.time-chip:is([aria-pressed='true'], [data-on]) {
+  background: var(--blue-soft);
+  border-color: var(--blue-soft);
+  color: var(--blue-strong);
+}
+
+/* 고른 날짜와 시간. 누르면 고치는 창이 열린다 */
+.time-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 0 16px;
+  background: var(--grey-50);
+  border: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-800);
+  cursor: pointer;
+}
+
+.time-summary-edit {
+  color: var(--blue-strong);
+}
+
+/* 시간만 골랐을 때 못 가는 곳 펼치기 */
+.fold-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 20px;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.fold-button:active {
+  background: var(--grey-200);
 }
 
 /* 누구와 갈지: 세그먼트 */
@@ -364,6 +517,40 @@
   color: var(--blue-strong);
 }
 
+/* 시간으로 찾았을 때: 내내 갈 수 있으면 파랑, 일부만이면 갈색, 못 가면 회색 */
+.row-status[data-fit='all'] {
+  color: var(--blue-strong);
+}
+
+.row-status[data-fit] {
+  /* 갈 수 있는 시간이 둘이면 두 줄로 */
+  text-align: right;
+  white-space: pre;
+}
+
+.row-status[data-fit='part'] {
+  color: var(--tile-meal-fg);
+}
+
+.row-item[data-closed] .row-name {
+  color: var(--text-tertiary);
+}
+
+.row-item[data-closed] .tile {
+  opacity: 0.5;
+}
+
+/* 고른 시간의 결과와 지금 상태를 한 묶음으로 */
+.status-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.status-lines:empty {
+  display: none;
+}
+
 /* 상세의 영업 상태 한 줄 */
 .status {
   font-size: 15px;
@@ -375,7 +562,11 @@
   color: var(--grey-700);
 }
 
-.status:is([data-state='open'], [data-state='soon']) strong {
+.status[data-fit='part'] strong {
+  color: var(--tile-meal-fg);
+}
+
+.status:is([data-state='open'], [data-state='soon'], [data-fit='all']) strong {
   color: var(--blue-strong);
 }
 
@@ -706,6 +897,42 @@ html:has(.sheet[open]) {
   overflow: hidden;
 }
 
+/*
+ * 비워 둔 스크롤바 자리(index.css의 scrollbar-gutter)는 시트의 어두운 바탕이 덮지 못하고 html의 바탕색이 보인다.
+ * 시트가 열린 동안 html만 바탕과 같은 어둡기로 바꿔 흰 띠가 남지 않게 한다. 본문은 body의 흰 바탕이 가린다.
+ * 스크롤바가 자리를 차지하는 마우스 환경에서만 한다(iOS Safari는 html의 색을 도구 막대에 쓴다).
+ */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    transition: background-color var(--sheet-out);
+  }
+
+  body {
+    background: #fff;
+  }
+
+  html:has(.sheet[open]:not([data-closing])) {
+    background: #999; /* 흰색 위 검정 40% */
+    transition: background-color var(--sheet-in);
+  }
+
+  html:has(.choice-sheet[open]:not([data-closing])) {
+    background: #474747; /* 흰색 위 검정 72% */
+  }
+
+  /* 닫힐 때는 어두운 바탕과 같은 빠르기로 밝아진다 */
+  html:has(.sheet[open][data-closing]) {
+    transition: background-color var(--sheet-close);
+  }
+}
+
+/* 넓은 화면의 시간 고르기는 뒤를 어둡게 하지 않는다 */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  html:has(.time-sheet[open]:not([data-closing])) {
+    background: #fff;
+  }
+}
+
 .sheet {
   position: fixed;
   inset: auto 0 0;
@@ -771,6 +998,303 @@ html:has(.sheet[open]) {
   }
 }
 
+/* 시간 직접 고르기 */
+.time-sheet .sheet-body {
+  --sheet-gap: 20px;
+}
+
+/* 작은 화면을 넉넉히 쓴다 */
+.time-sheet,
+.time-sheet .sheet-body {
+  max-height: 94dvh;
+}
+
+/* 화면이 작으면 시간표만 줄어 그 안에서 스크롤되고, 제목·날짜·아래 버튼은 늘 보인다 */
+.time-sheet .sheet-body > * {
+  flex-shrink: 0;
+}
+
+.time-sheet .time-section {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  /* 글자 두 줄 + 시간표 두 줄 남짓. 화면이 이보다도 낮으면 시트 전체가 스크롤된다 */
+  min-height: 172px;
+}
+
+.time-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.time-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.time-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.time-day strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-900);
+}
+
+.time-day[aria-pressed='true'],
+.time-day[aria-pressed='true'] strong {
+  background: var(--blue-strong);
+  color: #fff;
+}
+
+.time-picked {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.time-picked strong {
+  font-weight: 700;
+  color: var(--blue-strong);
+}
+
+.time-hours {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  row-gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 다 보이면 어느 쪽으로 끌어도 시간을 잇는다 */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 스크롤이 있으면 위아래로 밀 때는 스크롤, 옆으로 끌기 시작하면 시간을 잇는다 */
+.time-hours[data-scrollable] {
+  touch-action: pan-y;
+}
+
+/* 누르는 영역은 칸 전체(48px), 강조하는 상자는 그보다 작다 */
+.time-hour {
+  position: relative;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-900);
+  cursor: pointer;
+  touch-action: inherit;
+  /* 스크롤해서 보여 줄 때 흐려진 가장자리에 걸리지 않게 */
+  scroll-margin-block: 24px;
+}
+
+.time-hour span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin: 0 6px;
+  border-radius: 12px;
+  /* 글자를 크게 해도 '20시'가 두 줄로 나뉘지 않게 */
+  white-space: nowrap;
+}
+
+.time-hour:disabled {
+  color: #b0b8c1;
+  cursor: default;
+}
+
+.time-hour:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 시작과 끝은 진한 상자, 그 사이는 연한 띠로 잇는다. 이웃한 두 시간도 상자 사이로 띠가 보인다 */
+.time-hour:is([data-part='start'], [data-part='end'], [data-part='only']) span {
+  background: var(--blue-strong);
+  color: #fff;
+}
+
+.time-hour[data-part='between'] {
+  color: var(--blue-strong);
+}
+
+.time-hour:is([data-part='start'], [data-part='between'], [data-part='end'])::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 18px) 0;
+  background: var(--blue-soft);
+}
+
+.time-hour[data-part='start']::before {
+  left: 50%;
+}
+
+.time-hour[data-part='end']::before {
+  right: 50%;
+}
+
+/* 띠가 줄 끝에서 다음 줄로 넘어가는 곳은 둥글게 */
+.time-hour:nth-child(5n)::before {
+  border-radius: 0 12px 12px 0;
+}
+
+.time-hour:nth-child(5n + 1)::before {
+  border-radius: 12px 0 0 12px;
+}
+
+.time-tip {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-tertiary);
+}
+
+.time-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
+.time-clear {
+  min-height: 52px;
+  padding: 0 20px;
+  background: var(--grey-100);
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-800);
+  cursor: pointer;
+}
+
+.time-clear:active {
+  background: var(--grey-200);
+}
+
+.region-ok:disabled {
+  background: var(--grey-100);
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+/* 낮은 화면에서는 간격을 줄여 시간표가 더 보이게 */
+@media (max-height: 540px) {
+  .time-sheet .sheet-body {
+    --sheet-gap: 16px;
+  }
+
+  .time-hour {
+    min-height: 44px;
+  }
+}
+
+/*
+ * 아주 낮은 화면(휴대폰을 가로로 눕혔을 때 등): 시간표를 따로 스크롤하기에도 좁다.
+ * 시트 전체를 스크롤하고, "지우기"와 "보기" 버튼은 바닥에 붙여 늘 보이게 한다.
+ */
+@media (max-height: 430px) {
+  .time-sheet .time-section {
+    flex-shrink: 0;
+    min-height: 0;
+  }
+
+  /* 시간표를 밀어도 시트가 스크롤되게 한다 */
+  .time-hours {
+    overscroll-behavior: auto;
+  }
+
+  .time-actions {
+    position: sticky;
+    z-index: 1;
+    /* sticky는 안쪽 여백만큼 위에 멈추므로 그만큼 내리고, 여백도 흰 바탕으로 덮는다 */
+    bottom: calc(-1 * var(--sheet-pad-bottom));
+    margin: 0 -24px calc(-1 * var(--sheet-pad-bottom));
+    padding: 12px 24px;
+    background: #fff;
+    box-shadow: 0 -1px 0 var(--grey-200);
+  }
+
+  /* 끌어서 고를 때 버튼에 가려지지 않는 데까지 올린다 */
+  .time-hour {
+    scroll-margin-bottom: 88px;
+  }
+}
+
+/* 넓은 화면: 아래에서 올라오지 않고 시간 버튼 아래에 작은 창으로 뜬다 */
+@media (min-width: 900px) {
+  .sheet.time-sheet {
+    --pop-height: 530px;
+    inset: clamp(16px, var(--pop-top), max(16px, 100dvh - var(--pop-height))) auto auto var(--pop-left);
+    width: 420px;
+    margin: 0;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.16);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      transform var(--sheet-out),
+      opacity var(--sheet-out),
+      overlay var(--sheet-out) allow-discrete,
+      display var(--sheet-out) allow-discrete;
+  }
+
+  .sheet.time-sheet[open]:not([data-closing]) {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* 닫힐 때도 아래로 내려가지 않고 그 자리에서 사라진다 */
+  .sheet.time-sheet[open][data-closing] {
+    transform: translateY(-8px);
+    transition:
+      transform var(--sheet-out),
+      opacity var(--sheet-out);
+  }
+
+  @starting-style {
+    .sheet.time-sheet[open]:not([data-closing]) {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  .sheet.time-sheet::backdrop,
+  .sheet.time-sheet[open]::backdrop {
+    background: transparent;
+  }
+
+  .time-sheet .sheet-handle {
+    display: none;
+  }
+
+  .time-sheet .sheet-body {
+    padding-top: 28px;
+  }
+}
+
 /* 닫는 중: 열린 채로 아래로 내려간 뒤 스크립트가 실제로 닫는다(PlaceSheet.tsx) */
 .sheet[open][data-closing] {
   transform: translateY(100%);
@@ -788,11 +1312,15 @@ html:has(.sheet[open]) {
 .sheet-body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  --sheet-gap: 20px;
+  gap: var(--sheet-gap);
   max-height: 85dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px 24px calc(24px + env(safe-area-inset-bottom));
+  --sheet-pad-bottom: calc(24px + env(safe-area-inset-bottom));
+  padding: 12px 24px var(--sheet-pad-bottom);
+  /* 아래 끝의 블러(::after)는 이 상자 안에 그려진 것만 흐린다. 바탕이 없으면 선명한 글자 위에 흐린 글자가 겹쳐 그림자처럼 보인다. */
+  background: #fff;
 }
 
 .sheet-handle {
@@ -813,7 +1341,7 @@ html:has(.sheet[open]) {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: -6px -10px 0 0;
+  margin: -6px 0 0 0;
 }
 
 .sheet-nav {
@@ -973,21 +1501,30 @@ html:has(.sheet[open]) {
   }
 }
 
+/* 배경 없이 글자만. 글자의 끝이 아래 내용의 오른쪽 끝에 맞는다 */
 .sheet-close {
+  position: relative;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0;
   background: none;
   border: 0;
-  border-radius: 10px;
   font-size: 15px;
   font-weight: 600;
+  text-align: right;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
+/* 보이는 글자보다 누르는 영역을 오른쪽으로 조금 더 넓힌다 */
+.sheet-close::after {
+  content: '';
+  position: absolute;
+  inset: 0 -10px 0 0;
+}
+
 .sheet-close:hover {
-  background: var(--grey-100);
+  color: var(--grey-900);
 }
 
 .sheet .route-button,
@@ -1159,36 +1696,54 @@ html:has(.sheet[open]) {
   initial-value: 0px;
 }
 
-/* 세로 스크롤 상자: 내용 자체의 위아래 끝을 투명하게 */
-@keyframes scroll-fade-y {
-  0% {
+/*
+ * 세로 스크롤 상자: 내용 자체의 위아래 끝을 투명하게.
+ * 흐려지는 높이는 가려진 만큼만이다(위는 최대 --fade-top-max, 아래는 --fade-bottom-max). animation-range를 비율이 아니라 길이로 잡아서,
+ * 몇 px만 넘칠 때 이미 다 보이는 버튼까지 흐려지지 않는다.
+ */
+@keyframes fade-top {
+  from {
     --fade-top: 0px;
-    --fade-bottom: 96px;
   }
-  8% {
-    --fade-top: 40px;
+  to {
+    --fade-top: var(--fade-top-max);
   }
-  85% {
-    --fade-bottom: 96px;
+}
+
+@keyframes fade-bottom {
+  from {
+    --fade-bottom: var(--fade-bottom-max);
   }
-  100% {
-    --fade-top: 40px;
+  to {
     --fade-bottom: 0px;
   }
 }
 
-
 @keyframes sheet-blur {
-  0%,
-  85% {
+  from {
     opacity: 1;
   }
-  100% {
+  to {
     opacity: 0;
   }
 }
 
 @supports (animation-timeline: scroll()) {
+  .time-hours {
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+    --fade-top-max: 24px;
+    --fade-bottom-max: 24px;
+    /* animation으로 줄여 쓰지 않는다. 빌드가 둘을 풀어 쓰며 길이를 auto가 아닌 0s로 바꿔 범위 계산이 틀어진다 */
+    animation-name: fade-top, fade-bottom;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self);
+    animation-range:
+      0 var(--fade-top-max),
+      calc(100% - var(--fade-bottom-max)) 100%;
+  }
+
   .sheet-body {
     mask-image: linear-gradient(
       to bottom,
@@ -1198,8 +1753,17 @@ html:has(.sheet[open]) {
       rgb(0 0 0 / 0.35) calc(100% - var(--fade-bottom) * 0.4),
       transparent 100%
     );
-    animation: scroll-fade-y linear both;
+    --fade-top-max: 40px;
+    --fade-bottom-max: 96px;
+    /* animation으로 줄여 쓰지 않는다. 빌드가 둘을 풀어 쓰며 길이를 auto가 아닌 0s로 바꿔 범위 계산이 틀어진다 */
+    animation-name: fade-top, fade-bottom;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: scroll(self);
+    animation-range:
+      0 var(--fade-top-max),
+      calc(100% - var(--fade-bottom-max)) 100%;
   }
 
   /*
@@ -1207,19 +1771,36 @@ html:has(.sheet[open]) {
    * 끝까지 내리면 투명해져 마지막 버튼을 가리지 않는다. 스크롤할 게 없으면 보이지 않는다.
    */
   .sheet-body::after {
+    --blur-height: var(--fade-bottom-max); /* 위 mask가 흐려지는 높이와 같게 */
     content: '';
     position: sticky;
-    bottom: 0;
+    /*
+     * 시트의 맨 아래에 붙인다. sticky는 안쪽 여백만큼 위에 멈추므로 그만큼 내린다.
+     * 떠 있으면 가장 진한 블러가 중간에서 끊겨 가로줄처럼 보인다.
+     */
+    bottom: calc(-1 * var(--sheet-pad-bottom));
     flex: none;
-    height: 72px;
-    /* 마지막 내용 위에 겹치도록 끌어올린다(높이 + flex gap) */
-    margin: calc(-72px - 20px) -24px 0;
-    backdrop-filter: blur(6px);
-    mask-image: linear-gradient(to bottom, transparent, #000 70%);
+    height: var(--blur-height);
+    /* 마지막 내용과 아래 여백 위에 겹친다. 스크롤 길이는 늘어나지 않는다. */
+    margin: calc(var(--sheet-pad-bottom) - var(--blur-height) - var(--sheet-gap)) -24px calc(-1 * var(--sheet-pad-bottom));
+    backdrop-filter: blur(1px); /* 더 세면 걸쳐 보이는 버튼 글자가 뭉개진다 */
+    /* 시작하는 곳이 선으로 보이지 않게 천천히 진해진다 */
+    mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.15) 25%, rgb(0 0 0 / 0.6) 55%, #000 85%);
     pointer-events: none;
     opacity: 0;
     animation: sheet-blur linear both;
     animation-timeline: scroll(nearest);
+    animation-range: calc(100% - var(--blur-height)) 100%;
+  }
+
+  /* 시간 고르기는 시간표만 스크롤된다. 아래 버튼이 흐려지지 않게 시트 전체의 흐림은 끈다. */
+  .time-sheet .sheet-body {
+    mask-image: none;
+    animation: none;
+  }
+
+  .time-sheet .sheet-body::after {
+    content: none;
   }
 
 }
