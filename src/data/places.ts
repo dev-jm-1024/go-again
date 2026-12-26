@@ -433,7 +433,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '흑돼지',
     where: '모란역 4번 출구 도보 5분',
-    memo: '제주 흑돼지 참숯구이 전문점이에요. 추가 반찬·물·커피는 셀프예요.',
     address: '경기 성남시 중원구 둔촌대로 106-1 1층 일부호',
     hours: '매일 16:00 ~ 22:00',
     openHours: ['16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00'],
@@ -441,7 +440,7 @@ export const places: Place[] = [
     location: { lat: 37.4291342, lng: 127.130676 },
     sources: [
       { fields: ['name'], verifiedAt: '2026-12-24', method: 'visit', reuse: 'permitted' },
-      { fields: ['address', 'hours', 'openHours', 'memo', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1024431330', verifiedAt: '2026-12-24', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1024431330', verifiedAt: '2026-12-24', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
