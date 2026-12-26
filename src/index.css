@@ -37,7 +37,7 @@
   --ease-move: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-state: cubic-bezier(0.4, 0, 0.2, 1);
 
-  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   color: var(--grey-900);
   background: #fff;
   color-scheme: light;

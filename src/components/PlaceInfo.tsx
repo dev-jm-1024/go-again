@@ -61,8 +61,8 @@ export function PlaceInfo({ place }: { place: Place }) {
       </dl>
       <p className="facts-note">
         {hoursSourceText(place)}{' '}
-        {holiday ? `오늘은 공휴일(${holiday})이라 다를 수 있어요.` : '공휴일에는 다를 수 있어요.'} 가기 전에 한
-        번 더 확인해 주세요.
+        영업 상태는 이 시간으로 계산해서 실제와 다를 수 있어요.{' '}
+        {holiday ? `오늘은 공휴일(${holiday})이니` : '공휴일에는 특히'} 가기 전에 한 번 더 확인해 주세요.
       </p>
     </>
   )

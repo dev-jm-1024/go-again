@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+// 글꼴을 직접 제공한다(방문자가 외부 글꼴 서버에 접속하지 않게). 화면에 나오는 글자의 조각만 내려받는다
+import '@fontsource-variable/noto-sans-kr'
 import './index.css'
 import { HomePage } from './pages/HomePage'
 import { RecommendPage } from './pages/RecommendPage'

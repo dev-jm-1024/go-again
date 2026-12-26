@@ -131,10 +131,11 @@ describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
     expect(p.where.startsWith(stationOf(p))).toBe(true)
   })
 
-  test('전화번호는 가게 대표번호만 싣는다(010 금지)', () => {
+  test('전화번호는 가게 대표번호만 싣는다(010·0507 금지)', () => {
     if (p.phone === undefined) return
-    expect(p.phone).not.toMatch(/^010/)
-    // 지역번호·0507 등(0으로 시작) 또는 1588 같은 전국 대표번호
+    // 0507은 네이버 안에서 쓰는 스마트콜 번호라 싣지 않는다(AGENTS.md)
+    expect(p.phone).not.toMatch(/^(010|0507)/)
+    // 지역번호(0으로 시작) 또는 1588 같은 전국 대표번호
     expect(p.phone).toMatch(/^(0\d{1,3}-\d{3,4}-\d{4}|1\d{3}-\d{4})$/)
   })
 

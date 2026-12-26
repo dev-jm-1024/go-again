@@ -51,6 +51,7 @@ pnpm preview  # 빌드 결과 확인
 
 - 아이콘·프로필 이미지: OpenAI로 생성
 - 이모지: [Twemoji](https://github.com/jdecked/twemoji) (CC BY 4.0. [라이선스](public/emoji/LICENSE.txt))
+- 글꼴: [Noto Sans KR](https://fonts.google.com/noto/specimen/Noto+Sans+KR) (SIL OFL 1.1). 외부 서버를 거치지 않고 직접 제공해요.
 - 만든 도구: React, TypeScript, Vite, React Router, oxlint. 배포본에 묶인 라이브러리의 저작권 고지는 빌드할 때 `licenses.txt`로 만들어요.
 
 ## 라이선스
