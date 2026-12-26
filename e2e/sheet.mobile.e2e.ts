@@ -238,10 +238,12 @@ test.describe('상세 버튼 줄(길찾기·네이버 지도·공유)', () => {
 test('첫 방문이면 맨 윗줄에 좌표가 없어도 길찾기 안내(줄 살짝 밀기)를 보여 준다', async ({ browser }) => {
   // 이 파일의 다른 테스트와 달리 안내를 본 적 없는 새 화면에서 시작한다
   const page = await browser.newPage()
-  // 수요일 낮에는 구모 커피가 맨 위다
-  await freezeAt(page, '2026-12-16 12:00')
+  // 수요일 아침에는 좌표가 없는 모란 카페 키모가 맨 위다
+  await freezeAt(page, '2026-12-16 09:30')
   await page.goto('')
-  await expect(page.locator('.list li').first()).toContainText('구모 커피')
+  const first = page.locator('.list li').first()
+  await expect(first).toContainText('모란 카페 키모')
+  await expect(first.locator('.row-action')).toHaveCount(0)
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), ROW_SWIPE_HINT)).toBe('1')
   await page.close()
 })
