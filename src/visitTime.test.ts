@@ -43,6 +43,10 @@ describe('visitFit: 시간 범위', () => {
     expect(fit(p, at(16, 18))).toBe('part 17:00부터')
     expect(fit(p, at(16, 22))).toBe('part 17:00~20:30')
     expect(fit(p, at(14, 18))).toBe('part 15:00~17:00 쉬어요')
+    // 쉬는 시간 말고도 늦게 열거나 일찍 마감하면 갈 수 있는 시간을 다 적는다
+    expect(fit(p, at(14, 22))).toBe('part 15:00까지\n17:00~20:30')
+    expect(fit(p, at(10, 18))).toBe('part 11:00~15:00\n17:00부터')
+    expect(fit(p, at(10, 22))).toBe('part 11:00~15:00\n17:00~20:30')
   })
 
   test('못 가면 none과 까닭', () => {
@@ -51,7 +55,7 @@ describe('visitFit: 시간 범위', () => {
     expect(fit(p, at(21, 23))).toBe('none 21:00에 닫아요')
     expect(fit(make('11:00-22:00', '21:00'), at(21, 23))).toBe('none 21:00 주문 마감')
     expect(fit(make(''), at(18, 20))).toBe('none 쉬는 날')
-    expect(fit(make(null), at(18, 20))).toBe('none 영업시간 모름')
+    expect(fit(make(null), at(18, 20))).toBe('unknown 영업시간 모름')
   })
 
   test('자정을 넘기는 영업과 24시간 영업', () => {
@@ -59,6 +63,15 @@ describe('visitFit: 시간 범위', () => {
     expect(fit(make('17:00-24:00'), at(21, 24))).toBe('all 자정까지')
     expect(fit(make('17:00-24:00'), at(24))).toBe('none 자정에 닫아요')
     expect(fit(make('00:00-24:00'), at(23, 24))).toBe('all 24시간 영업')
+    // 라스트오더가 있으면 다음 날 영업과 잇지 않는다
+    expect(fit(make('00:00-24:00', '23:30'), at(23, 24))).toBe('part 23:30까지 주문')
+    // 어젯밤 영업(새벽 2시까지)은 오늘 영업으로 치지 않는다
+    expect(fit(make('11:00-26:00'), at(10, 11))).toBe('none 11:00에 열어요')
+    const tueOff = make(null, '', { openHours: ['', '17:00-26:00', '', '', '', '', ''] })
+    expect(fit(tueOff, at(12, 13))).toBe('none 쉬는 날')
+    // 24시에 이어서 다음 날 자정까지 하는 곳
+    const wedAllDay = make(null, '', { openHours: ['', '', '', '00:00-24:00', '', '', ''] })
+    expect(fit(wedAllDay, at(24))).toBe('all 다음 날 자정까지')
     expect(fit(make('00:00-24:00'), at(24))).toBe('all 24시간 영업')
   })
 
@@ -73,7 +86,7 @@ describe('visitFit: 시간 범위', () => {
 
 describe('visitFit: 오늘 이미 지난 시간', () => {
   test('지난 만큼 빼고 본다', () => {
-    // 18~20시 중 19시까지 지났으면, 18:30에 닫는 곳은 못 가고 19:30부터 쉬는 곳은 일부만 된다
+    // 18~20시 중 19시까지 지났으면, 18:30에 닫는 곳은 못 가고 19:00에 여는 곳은 남은 내내 갈 수 있다
     const now = seoul('2026-12-15 19:00')
     expect(fit(make('11:00-18:30'), at(18, 20), now)).toBe('none 18:30에 닫아요')
     expect(fit(make('19:00-23:00'), at(18, 20), now)).toBe('all 23:00까지')
@@ -83,6 +96,10 @@ describe('visitFit: 오늘 이미 지난 시간', () => {
     expect(fit(make('00:00-24:00'), at(18, 20), seoul('2026-12-15 20:00'))).toBe('none 지난 시간')
     expect(isPast(at(18), seoul('2026-12-15 18:59'))).toBe(false)
     expect(isPast(at(18), seoul('2026-12-15 19:00'))).toBe(true)
+    // 24시만 고르면 자정을 넘겨도 한 시간 동안은 지난 것이 아니다
+    expect(isPast(at(24), seoul('2026-12-16 00:59'))).toBe(false)
+    expect(isPast(at(24), seoul('2026-12-16 01:00'))).toBe(true)
+    expect(isPast(at(23, 24), seoul('2026-12-16 00:00'))).toBe(true)
     expect(isPast(at(18, 20, '2026-12-16'), seoul('2026-12-15 23:00'))).toBe(false)
   })
 })
@@ -94,7 +111,8 @@ describe('지금', () => {
         for (const m of ['00', '29', '30', '45']) {
           const now = seoul(`2026-12-${day} ${String(h).padStart(2, '0')}:${m}`)
           for (const p of places) {
-            const expected = canOrder(placeStatus(p, now)) ? 'all' : 'none'
+            const status = placeStatus(p, now)
+            const expected = status === null ? 'unknown' : canOrder(status) ? 'all' : 'none'
             expect(visitFit(p, 'now', now).fit, `${p.name} 12-${day} ${h}:${m}`).toBe(expected)
           }
         }
@@ -137,7 +155,7 @@ describe('고르기', () => {
 test('groupByVisit: 세 묶음으로 나누고, 빠지는 가게가 없다', () => {
   const now = seoul('2026-12-15 16:10')
   const groups = groupByVisit(places, at(18, 20), now)
-  expect(groups.map((g) => g.title)).toEqual(['언제 가도 돼요', '일부 시간만 돼요', '이 시간엔 못 가요'])
+  expect(groups.map((g) => g.title)).toEqual(['언제 가도 돼요', '일부 시간만 돼요', '영업시간을 확인해 주세요', '이 시간엔 못 가요'])
   expect(groups.flatMap((g) => g.places).map((p) => p.id).sort()).toEqual(places.map((p) => p.id).sort())
   expect(countVisitable(places, at(18, 20), now)).toBe(groups[0].places.length + groups[1].places.length)
 })

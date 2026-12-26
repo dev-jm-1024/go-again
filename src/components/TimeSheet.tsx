@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { useBackdropClose } from '../hooks/useBackdropClose'
 import { useSheetDialog } from '../hooks/useSheetDialog'
 import { addDays, type SeoulTime } from '../openStatus'
@@ -22,12 +22,14 @@ interface Props {
   countFor: (visit: Visit) => number
   /** null이면 시간을 지운다 */
   onApply: (visit: Visit | null) => void
+  /** 창이 다 닫힌 뒤(브라우저가 초점을 돌려준 뒤) */
+  onClosed: () => void
   /** 넓은 화면에서 창을 띄울 자리(px). 시간 버튼 바로 아래 */
   anchor: { left: number; top: number }
 }
 
-/** 갈 날짜와 시간 직접 고르기. 시간은 숙소 달력처럼 시작과 끝을 차례로 누른다. */
-export function TimeSheet({ open, onClose, value, now, countFor, onApply, anchor }: Props) {
+/** 갈 날짜와 시간 직접 고르기. 시간은 숙소 달력처럼 시작과 끝을 차례로 누르거나, 끌어서 잇는다. */
+export function TimeSheet({ open, onClose, value, now, countFor, onApply, onClosed, anchor }: Props) {
   const ref = useSheetDialog(open, 'time-title')
   const backdrop = useBackdropClose(onClose)
 
@@ -38,6 +40,8 @@ export function TimeSheet({ open, onClose, value, now, countFor, onApply, anchor
     setWasOpen(open)
     if (open) setDraft(initial())
   }
+  // 창을 열어 둔 채 자정이 지나면 어제가 된 날짜는 버리고 다시 시작한다
+  if (open && draft.date < now.date) setDraft(defaultVisit(now))
 
   const { date, start, end } = draft
   const pastHour = (h: number, day = date) => isPast({ date: day, start: h, end: null }, now)
@@ -52,6 +56,79 @@ export function TimeSheet({ open, onClose, value, now, countFor, onApply, anchor
     else if (h === start) setDraft({ date, start: null, end: null })
     else setDraft({ date, start, end: h })
   }
+
+  // ── 끌어서 고르기 ──
+  const hoursRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ id: number; from: number; before: Draft; moved: boolean } | null>(null)
+  /** 손을 뗄 때 이미 처리한 시각. 뒤따라오는 click을 무시하려고 쓴다. */
+  const handledAt = useRef(-Infinity)
+
+  /** 그 자리의 시간. 시간표를 벗어나면 가장 가까운 칸으로 본다. */
+  const hourAt = (x: number, y: number): number | null => {
+    const box = hoursRef.current!.getBoundingClientRect()
+    const cx = Math.min(Math.max(x, box.left + 2), box.right - 2)
+    const cy = Math.min(Math.max(y, box.top + 2), box.bottom - 2)
+    const cell = document.elementFromPoint(cx, cy)?.closest<HTMLButtonElement>('.time-hour')
+    return cell && !cell.disabled ? Number(cell.dataset.hour) : null
+  }
+
+  const onPointerDown = (e: PointerEvent) => {
+    // 두 번째 손가락이 닿으면 끌기가 아니다. 끌기 전으로 돌린다.
+    if (!e.isPrimary) {
+      cancelDrag()
+      return
+    }
+    const from = e.button === 0 ? hourAt(e.clientX, e.clientY) : null
+    drag.current = from === null ? null : { id: e.pointerId, from, before: draft, moved: false }
+  }
+
+  const onPointerMove = (e: PointerEvent) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const h = hourAt(e.clientX, e.clientY)
+    if (h === null || (!d.moved && h === d.from)) return
+    if (!d.moved) {
+      d.moved = true
+      // 시간표 밖으로 나가도 계속 따라오게 한다. 누르기만 할 때는 잡지 않는다(버튼의 click이 사라진다).
+      hoursRef.current!.setPointerCapture(e.pointerId)
+    }
+    setDraft({ date, start: Math.min(h, d.from), end: h === d.from ? null : Math.max(h, d.from) })
+    // 작은 화면: 반쯤 가려진 줄로 끌면 그 줄이 보이게 올린다
+    hoursRef.current!.querySelector(`[data-hour='${h}']`)?.scrollIntoView({ block: 'nearest' })
+  }
+
+  // 누르기도 손을 뗄 때 처리한다. 끈 직후에 짧게 누르면 브라우저가 click을 보내지 않는 때가 있다.
+  const onPointerUp = (e: PointerEvent) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    handledAt.current = e.timeStamp
+    if (!d.moved) pickHour(d.from)
+  }
+
+  /** 브라우저가 스크롤로 가져가는 등 끌기가 끊기면 끌기 전으로 돌린다 */
+  const cancelDrag = () => {
+    if (drag.current?.moved) setDraft(drag.current.before)
+    drag.current = null
+  }
+
+  const onHourClick = (e: MouseEvent, h: number) => {
+    // 키보드(Enter·Space, detail이 0)나 화면 낭독기로 누른 것만 받는다. 손가락·마우스는 onPointerUp이 이미 처리했다.
+    if (e.detail === 0 || e.timeStamp - handledAt.current > 500) pickHour(h)
+  }
+
+  // 화면이 작아 시간표가 다 안 보이면 위아래로 밀 때 스크롤되게 한다. 다 보이면 어느 쪽으로 끌어도 시간을 잇는다.
+  const [scrollable, setScrollable] = useState(false)
+  useEffect(() => {
+    const el = hoursRef.current
+    if (!el || !open) return
+    const measure = () => setScrollable(el.scrollHeight > el.clientHeight + 1)
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    // 고른 시간이 가려져 있으면 보이는 데까지 내린다
+    el.querySelector("[aria-pressed='true']")?.scrollIntoView({ block: 'nearest' })
+    return () => observer.disconnect()
+  }, [open])
 
   const part = (h: number) => {
     if (h === start) return end === null ? 'only' : 'start'
@@ -68,6 +145,7 @@ export function TimeSheet({ open, onClose, value, now, countFor, onApply, anchor
       // 고른 뒤 스크립트가 닫을 때(open이 이미 false)는 부르지 않는다
       onClose={() => {
         if (open) onClose()
+        onClosed()
       }}
       onCancel={(e) => {
         // Esc: 바로 닫지 않고 닫히는 전환을 거친다
@@ -110,28 +188,39 @@ export function TimeSheet({ open, onClose, value, now, countFor, onApply, anchor
           })}
         </div>
 
-        <div>
+        <div className="time-section">
           <p className="time-picked" aria-live="polite">
             <span>시간</span>
             {start !== null && <strong>{hoursLabel({ start, end })}</strong>}
           </p>
-          <div className="time-hours" role="group" aria-label="시간">
+          <div
+            ref={hoursRef}
+            className="time-hours"
+            role="group"
+            aria-label="시간"
+            data-scrollable={scrollable || undefined}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={cancelDrag}
+          >
             {VISIT_HOURS.map((h) => (
               <button
                 key={h}
                 type="button"
                 className="time-hour"
+                data-hour={h}
                 data-part={part(h)}
                 aria-pressed={part(h) !== undefined}
                 disabled={pastHour(h)}
-                onClick={() => pickHour(h)}
+                onClick={(e) => onHourClick(e, h)}
               >
                 <span>{h}시</span>
               </button>
             ))}
           </div>
           <p className="time-tip">
-            {start === null ? '시작과 끝을 차례로 눌러 주세요' : end === null ? '끝 시간도 누르면 그 사이로 찾아요' : '바꾸려면 시작 시간부터 다시 눌러 주세요'}
+            {start === null ? '시작과 끝을 누르거나 끌어 주세요' : end === null ? '끝 시간도 누르면 그 사이로 찾아요' : '다른 시간을 누르거나 끌면 바뀌어요'}
           </p>
         </div>
 

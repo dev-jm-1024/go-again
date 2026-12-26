@@ -172,7 +172,7 @@ export function HomePage() {
   // 시간을 골랐으면 역 대신 그 시간에 갈 수 있는 정도로 묶는다
   const byTime = searching && when ? groupByVisit(found, when, now) : null
   const closedCount = byTime?.find((g) => g.fit === 'none')?.places.length ?? 0
-  const visitable = found.length - closedCount
+  const visitable = byTime ? countVisitable(found, when!, now) : 0
   // 이름으로 찾았으면 못 가는 곳도 보여 준다(숨기면 없는 가게로 보인다). 시간만 골랐으면 접어 둔다.
   const foldable = closedCount > 0 && visitable > 0 && !query.trim()
   const groups = byTime
@@ -184,7 +184,8 @@ export function HomePage() {
   const visible = groups.flatMap((g) => g.places)
   const hintId = visible.find((p) => p.location)?.id
   // 고른 장소가 필터로 사라졌으면 넓은 화면의 카드는 첫 장소를 보여 준다.
-  const detail = visible.find((p) => p.id === selectedId) ?? visible[0]
+  // 시간이 흘러 고른 가게가 접어 둔 "못 가는 곳"으로 넘어가도 카드는 그대로 둔다(그래서 visible이 아니라 found에서 찾는다).
+  const detail = found.find((p) => p.id === selectedId) ?? visible[0]
 
   const pickTab = (next: Audience) => {
     if (next === tab) return
@@ -244,10 +245,20 @@ export function HomePage() {
 
   const openTimeSheet = () => {
     setSwipedId(null)
-    const box = timeFilter.current?.getBoundingClientRect()
-    if (box) setTimeAnchor({ left: box.left, top: box.bottom + 8 })
+    placeTimeSheet()
     setTimeOpen(true)
   }
+
+  /** 넓은 화면의 시간 창을 시간 버튼 바로 아래에 둔다 */
+  function placeTimeSheet() {
+    const box = timeFilter.current?.getBoundingClientRect()
+    if (box) setTimeAnchor({ left: box.left, top: box.bottom + 8 })
+  }
+  useEffect(() => {
+    if (!timeOpen) return
+    window.addEventListener('resize', placeTimeSheet)
+    return () => window.removeEventListener('resize', placeTimeSheet)
+  }, [timeOpen])
 
   const select = (id: string) => {
     if (narrow) {
@@ -454,6 +465,10 @@ export function HomePage() {
         now={now}
         countFor={(visit: Visit) => countVisitable(found, visit, now)}
         onApply={changeWhen}
+        onClosed={() => {
+          // "변경"으로 열어 지우면 연 버튼이 사라져 초점을 잃는다. 그때는 "직접"으로 옮긴다.
+          if (document.activeElement === document.body) timeFilter.current?.querySelector<HTMLElement>('[data-custom]')?.focus({ preventScroll: true })
+        }}
         anchor={timeAnchor}
       />
 

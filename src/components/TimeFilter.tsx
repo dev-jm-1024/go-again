@@ -34,7 +34,7 @@ export function TimeFilter({ ref, value, now, onChange, onOpenSheet }: Props) {
           </button>
         ))}
         {/* 켜고 끄는 버튼이 아니라 창을 연다. 직접 고른 시간이면 색만 바꾼다(고른 시간은 아래 글로 알린다) */}
-        <button type="button" className="time-chip" data-on={(visit && !preset) || undefined} aria-haspopup="dialog" onClick={onOpenSheet}>
+        <button type="button" className="time-chip" data-custom data-on={(visit && !preset) || undefined} aria-haspopup="dialog" onClick={onOpenSheet}>
           직접
         </button>
       </div>

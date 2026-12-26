@@ -70,7 +70,7 @@ test('직접: 오늘 지금부터 1시간이 골라져 있고, 날짜와 시작�
   await expect(dialog(page)).toHaveCount(0)
   await expect(summary(page)).toContainText('18일(금) 11:00 ~ 14:00')
   // 창의 개수와 실제 결과가 같다
-  expect(label).toBe(`${(await rows(page)).length}곳 보기`)
+  await expect(page.locator('.count')).toHaveText(`갈 수 있는 곳 ${label.replace(' 보기', '')}`)
 
   // 다시 열면 고른 값에서 시작하고, 지우기로 푼다
   await summary(page).click()
@@ -106,4 +106,91 @@ test('열어 둔 채 고른 시간이 지나면 알려 준다', async ({ page })
   // 화면을 다시 볼 때 시각을 새로 읽는다
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect(page.locator('.empty')).toContainText('이미 지난 시간이에요')
+})
+
+test('직접: 마우스로 끌어서 고르고, 시간표 밖에서 놓아도 된다', async ({ page }) => {
+  await chip(page, '직접').click()
+  const at = async (h: number) => {
+    const b = (await hour(page, h).boundingBox())!
+    return [b.x + b.width / 2, b.y + b.height / 2] as const
+  }
+  await expect.poll(() => dialog(page).evaluate((d) => getComputedStyle(d).opacity)).toBe('1')
+  await page.mouse.move(...(await at(18)))
+  await page.mouse.down()
+  await page.mouse.move(...(await at(21)), { steps: 5 })
+  await expect(dialog(page).locator('.time-picked strong')).toHaveText('18:00 ~ 21:00')
+  // 오른쪽 아래 바깥은 가장 가까운 24시로 본다
+  await page.mouse.move(1100, (await at(24))[1], { steps: 5 })
+  await page.mouse.up()
+  await expect(dialog(page).locator('.time-picked strong')).toHaveText('18:00 ~ 24:00')
+  await expect(dialog(page)).toBeVisible()
+  // 제자리로 돌아와 놓으면 그 시간 하나만 고른다
+  await page.mouse.move(...(await at(19)))
+  await page.mouse.down()
+  await page.mouse.move(...(await at(20)), { steps: 5 })
+  await page.mouse.move(...(await at(19)), { steps: 5 })
+  await page.mouse.up()
+  await expect(dialog(page).locator('.time-picked strong')).toHaveText('19:00')
+})
+
+test('열어 둔 채 고른 가게가 못 가는 곳으로 넘어가도 카드는 그대로다', async ({ page }) => {
+  await freezeAt(page, '2026-12-15 19:29')
+  await page.goto('?search=1')
+  await chip(page, '지금').click()
+  await row(page, '이가네').locator('button.row').click()
+  await expect(page.locator('.detail-name')).toContainText('이가네')
+  await freezeAt(page, '2026-12-15 19:30')
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(row(page, '이가네')).toHaveCount(0)
+  await expect(page.locator('.detail-name')).toContainText('이가네')
+})
+
+test('"변경"으로 열어 지우면 초점이 "직접"으로 간다', async ({ page }) => {
+  await chip(page, '저녁').click()
+  await summary(page).press('Enter')
+  await dialog(page).getByRole('button', { name: '지우기' }).press('Enter')
+  await expect(summary(page)).toHaveCount(0)
+  await expect(chip(page, '직접')).toBeFocused()
+})
+
+test('창은 시간 버튼 아래에 붙어 있고(크기를 바꿔도), 닫힐 때 아래로 떨어지지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 950, height: 900 })
+  await chip(page, '직접').click()
+  const gap = () =>
+    page.evaluate(() => {
+      const [a, b] = ['.time-filter', 'dialog.time-sheet'].map((q) => document.querySelector(q)!.getBoundingClientRect())
+      return [Math.round(b.left - a.left), Math.round(b.top - a.bottom)]
+    })
+  await expect.poll(gap).toEqual([0, 8])
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await expect.poll(gap).toEqual([0, 8])
+  const lowest = await page.evaluate(async () => {
+    const d = document.querySelector<HTMLDialogElement>('dialog.time-sheet')!
+    const from = d.getBoundingClientRect().top
+    d.querySelector<HTMLElement>('.sheet-close')!.click()
+    let max = 0
+    for (const t = performance.now(); performance.now() - t < 600 && d.open; ) {
+      max = Math.max(max, d.getBoundingClientRect().top - from)
+      await new Promise(requestAnimationFrame)
+    }
+    return max
+  })
+  expect(lowest).toBeLessThan(10)
+})
+
+test('영업시간을 모르는 곳은 못 가는 곳에 넣지 않고 따로 알린다', async ({ page }) => {
+  await chip(page, '저녁').click()
+  expect(await headings(page)).toContain('영업시간을 확인해 주세요 1곳')
+  await expect(row(page, '세설').locator('.row-status')).toHaveText('영업시간 모름')
+})
+
+test('창을 열어 둔 채 자정이 지나면 새 날짜로 다시 시작한다', async ({ page }) => {
+  await freezeAt(page, '2026-12-15 23:50')
+  await page.goto('?search=1')
+  await chip(page, '직접').click()
+  await expect(dialog(page).locator('.time-picked strong')).toHaveText('23:00 ~ 24:00')
+  await freezeAt(page, '2026-12-16 00:00')
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(dialog(page).locator('.time-picked strong')).toHaveText('10:00 ~ 11:00')
+  await expect(dialog(page).getByRole('button', { name: '오늘, 수요일 16일' })).toHaveAttribute('aria-pressed', 'true')
 })

@@ -48,8 +48,11 @@ export const defaultVisit = (now: SeoulTime): Visit => {
 export const sameVisit = (a: Visit, b: Visit) => a.date === b.date && a.start === b.start && a.end === b.end
 
 /** 이미 지난 시간인지. 한 시각만 골랐으면 그 한 시간이 다 지나야 지난 것으로 본다. */
-export const isPast = ({ date, start, end }: Visit, now: SeoulTime) =>
-  date < now.date || (date === now.date && now.minutes >= (end ?? start + 1) * 60)
+export const isPast = ({ date, start, end }: Visit, now: SeoulTime) => {
+  // 24시(자정)만 고르면 다음 날 1시에 끝나므로, 날짜가 아니라 흐른 분으로 견준다
+  const daysAgo = (Date.parse(now.date) - Date.parse(date)) / 86_400_000
+  return daysAgo * DAY + now.minutes >= (end ?? start + 1) * 60
+}
 
 /** 요일(0=일) */
 export const dayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
@@ -63,11 +66,11 @@ export function visitLabel(visit: Visit, now: SeoulTime): string {
   return `${name}(${DAY_NAMES[dayOf(visit.date)]}) ${hoursLabel(visit)}`
 }
 
-/** all: 고른 시간 내내 주문할 수 있음, part: 그중 일부만, none: 못 감 */
-export type Fit = 'all' | 'part' | 'none'
+/** all: 고른 시간 내내 주문할 수 있음, part: 그중 일부만, unknown: 그날 영업시간을 모름, none: 못 감 */
+export type Fit = 'all' | 'part' | 'unknown' | 'none'
 export interface VisitFit {
   fit: Fit
-  /** 목록 오른쪽에 보일 말. 예: '20:30까지 주문', '17:00에 열어요' */
+  /** 목록 오른쪽에 보일 말. 예: '20:30까지 주문', '17:00에 열어요'. 길면 줄바꿈(\n)으로 두 줄. */
   text: string
 }
 
@@ -89,6 +92,7 @@ const spansOf = (hours: DayHours, lastOrder: string, shift: number): Span[] =>
 
 const clock = (min: number) => {
   if (min === DAY) return '자정'
+  if (min === 2 * DAY) return '다음 날 자정'
   const m = min % DAY
   const hm = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   return min > DAY ? `새벽 ${hm}` : hm
@@ -98,7 +102,8 @@ const untilText = (s: Span) =>
 
 /** 못 가는 까닭 */
 function closedText(spans: Span[], from: number): string {
-  const today = spans.filter((s) => s.start < DAY && s.end > 0)
+  // 이미 끝난 어젯밤 영업은 그날 영업으로 치지 않는다
+  const today = spans.filter((s) => s.start < DAY && s.end > 0 && !(s.start < 0 && s.end <= from))
   if (today.length === 0) return '쉬는 날'
   const ordered = today.find((s) => s.start <= from && from < s.end)
   if (ordered) return `${clock(ordered.orderEnd)} 주문 마감`
@@ -118,7 +123,7 @@ export function visitFit(place: Place, when: When, now: SeoulTime): VisitFit {
   const to = visit?.end == null ? null : visit.end * 60
 
   const schedule = placeSchedule(place, { date, day: dayOf(date), minutes: from })
-  if (!schedule || parseDay(schedule.hours(0)) === null) return { fit: 'none', text: '영업시간 모름' }
+  if (!schedule || parseDay(schedule.hours(0)) === null) return { fit: 'unknown', text: '영업시간 모름' }
 
   // 어제 자정을 넘긴 영업과, 자정(24시)에 이어지는 내일 영업까지 본다
   const spans: Span[] = []
@@ -143,9 +148,16 @@ export function visitFit(place: Place, when: When, now: SeoulTime): VisitFit {
   const parts = spans.filter((s) => Math.max(s.start, from) < Math.min(s.orderEnd, to))
   if (parts.length === 0) return { fit: 'none', text: closedText(spans, from) }
   const [first] = parts
-  if (parts.length > 1) return { fit: 'part', text: `${clock(first.orderEnd)}~${clock(parts[1].start)} 쉬어요` }
+  const last = parts[parts.length - 1]
   const late = first.start > from
-  const early = first.orderEnd < to
+  const early = last.orderEnd < to
+  if (parts.length > 1) {
+    // 브레이크타임만 빼고 다 되면 쉬는 시간을, 늦게 열거나 일찍 마감하기도 하면 갈 수 있는 시간을 두 줄로 적는다
+    if (!late && !early) return { fit: 'part', text: `${clock(first.orderEnd)}~${clock(last.start)} 쉬어요` }
+    const before = late ? `${clock(first.start)}~${clock(first.orderEnd)}` : `${clock(first.orderEnd)}까지`
+    const after = early ? `${clock(last.start)}~${clock(last.orderEnd)}` : `${clock(last.start)}부터`
+    return { fit: 'part', text: `${before}\n${after}` }
+  }
   if (late && early) return { fit: 'part', text: `${clock(first.start)}~${clock(first.orderEnd)}` }
   if (late) return { fit: 'part', text: `${clock(first.start)}부터` }
   return { fit: early ? 'part' : 'all', text: untilText(first) }
@@ -158,8 +170,9 @@ export interface VisitGroup {
 }
 
 const titles = (when: When): Record<Fit, string> => {
-  if (when === 'now') return { all: '지금 갈 수 있어요', part: '', none: '지금은 못 가요' }
-  return { all: when.end === null ? '갈 수 있어요' : '언제 가도 돼요', part: '일부 시간만 돼요', none: '이 시간엔 못 가요' }
+  const unknown = '영업시간을 확인해 주세요'
+  if (when === 'now') return { all: '지금 갈 수 있어요', part: '', unknown, none: '지금은 못 가요' }
+  return { all: when.end === null ? '갈 수 있어요' : '언제 가도 돼요', part: '일부 시간만 돼요', unknown, none: '이 시간엔 못 가요' }
 }
 
 const collator = new Intl.Collator('ko')
@@ -170,11 +183,11 @@ export function groupByVisit(list: Place[], when: When, now: SeoulTime): VisitGr
   const sorted = list
     .map((place) => ({ place, fit: visitFit(place, when, now).fit }))
     .sort((a, b) => collator.compare(displayName(a.place), displayName(b.place)))
-  return (['all', 'part', 'none'] as const)
+  return (['all', 'part', 'unknown', 'none'] as const)
     .map((fit) => ({ fit, title: title[fit], places: sorted.filter((x) => x.fit === fit).map((x) => x.place) }))
     .filter((g) => g.places.length > 0)
 }
 
 /** 그 시간에 (일부라도) 갈 수 있는 곳 수 */
 export const countVisitable = (list: Place[], when: When, now: SeoulTime) =>
-  list.filter((p) => visitFit(p, when, now).fit !== 'none').length
+  list.filter((p) => ['all', 'part'].includes(visitFit(p, when, now).fit)).length
