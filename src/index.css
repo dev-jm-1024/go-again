@@ -24,7 +24,7 @@
   --text-secondary: var(--grey-700); /* 흰 바탕 7.1:1 */
   --text-tertiary: #5f6b78; /* 흰 바탕 5.4:1, grey-100 위 4.9:1 */
   /* 종류 타일 */
-  /* 종류 색. 아이콘(토스페이스 🍚·☕)이 회색·흰색 위주라 흰 밥과 커피색이 살아나는 따뜻한 톤으로 골랐다.
+  /* 종류 색. 아이콘(Twemoji 🍚·☕)이 회색·흰색 위주라 흰 밥과 커피색이 살아나는 따뜻한 톤으로 골랐다.
      fg는 칩 글자색이며 bg 위에서 대비 4.5:1 이상이다. */
   --tile-meal-bg: #fde6b0;
   --tile-meal-fg: #8a5300;
@@ -37,7 +37,7 @@
   --ease-move: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-state: cubic-bezier(0.4, 0, 0.2, 1);
 
-  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   color: var(--grey-900);
   background: #fff;
   color-scheme: light;

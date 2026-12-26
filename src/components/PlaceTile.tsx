@@ -1,10 +1,10 @@
 import { publicPath } from '../publicPath'
 import type { Kind, Place } from '../types'
 
-/** 종류를 보여 주는 토스페이스 이모지. 출처는 footer와 public/tossface/LICENSE.txt */
+/** 종류를 보여 주는 Twemoji. 출처는 footer와 public/emoji/LICENSE.txt */
 const KIND_ICON: Record<Kind, string> = {
-  식당: publicPath('tossface/u1F35A.svg'),
-  카페: publicPath('tossface/u2615.svg'),
+  식당: publicPath('emoji/cooked-rice.svg'),
+  카페: publicPath('emoji/hot-beverage.svg'),
 }
 
 /** 종류별 색 타일. 식당·카페 이모지를 보여 준다(목록 m, 상세 l). */

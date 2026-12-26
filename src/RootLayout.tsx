@@ -21,17 +21,20 @@ export function RootLayout() {
     <>
       <Outlet context={{ tab, setTab, kind, setKind } satisfies ListState} />
       <footer className="footer">
-        <p>가게 정보는 네이버 지도 등록 정보를 참고했고 바뀔 수 있어요. 개인이 만든 기록이며 네이버와는 관계없어요.{' '}
+        <p>가게 정보는 네이버 지도 등록 정보와 소상공인시장진흥공단·성남시 공공데이터를 참고했고 바뀔 수 있어요. 개인이 만든 기록이며 네이버와는 관계없어요.{' '}
           <a href="https://github.com/dev-jm-1024/go-again/issues" target="_blank" rel="noopener noreferrer">
             정보 정정 요청<span className="visually-hidden"> (새 창)</span>
           </a>
         </p>
         <p>
           이모지:{' '}
-          <a href="https://toss.im/tossface/copyright" target="_blank" rel="noopener noreferrer">
-            토스페이스<span className="visually-hidden"> (새 창)</span>
+          <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">
+            Twemoji<span className="visually-hidden"> (새 창)</span>
           </a>{' '}
-          (<a href={publicPath('tossface/LICENSE.txt')}>라이선스</a>)
+          (<a href={publicPath('emoji/LICENSE.txt')}>CC BY 4.0</a>)
+          {/* 묶인 라이브러리의 저작권 고지. 빌드할 때 만든다(vite.config.ts) */}
+          {' · '}
+          <a href={publicPath('licenses.txt')}>오픈소스 라이선스</a>
         </p>
       </footer>
       <ScrollRestoration />

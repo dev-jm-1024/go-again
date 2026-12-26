@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
+import { hoursSourceText } from '../hoursSource'
 import { buildRouteLink, toNaverMapHref } from '../naverMap'
 import { QUESTIONS } from '../recommend'
 import { stationOf } from '../station'
+import type { Place } from '../types'
 import { places } from './places'
 
 /**
@@ -39,6 +41,31 @@ function parseStrict(value: string | null): [number, number][] | null {
 
 const label = (p: { id: string }) => p.id
 
+/**
+ * 출처 규칙(AGENTS.md)이 생기기 전에 등록해, 재이용 가능한 출처를 아직 확인하지 못한 가게.
+ * 출처를 다시 확인하면 여기서 뺀다. 새 가게는 넣지 않는다.
+ */
+const NEEDS_SOURCE = new Set([
+  'hetssal', 'cheongdam-seolleongtang', 'soul-sikdang', 'sinsagol-gamjatang',
+  'saemmi-sotbap', 'kando-curry', 'mil-guksu', 'yeokjeon-gukbap',
+  'matchandeul', 'igane-budae', 'deungchon-shabu', 'pizzeria-salva',
+  'deunggalbi-dalin', 'tteokbokki-dotcom', 'seoul-samgyeopsal', 'kingkong-budae',
+  'uijeongbu-budae', 'gangsan-galbi', 'heukdwaeji-ham', 'narrate',
+  'gumo-coffee', 'seseol', 'piermont', 'cafe-kimo',
+  'sojil', 'hidden-oasis', 'mosel-on-the-table',
+])
+
+/** 출처를 밝혀야 하는 사실 항목 */
+const FACTS = ['where', 'address', 'hours', 'openHours', 'lastOrder', 'closedDates', 'holidayHours', 'seat', 'phone', 'location'] as const
+
+/** 값은 있는데 재이용할 수 있는 출처가 없는 항목 */
+const unsourced = (p: Place) =>
+  FACTS.filter((f) => {
+    if (p[f] === undefined) return false
+    const found = (p.sources ?? []).filter((s) => s.fields.includes(f))
+    return !found.some((s) => s.reuse === 'permitted')
+  })
+
 describe('가게 데이터', () => {
   test('가게가 하나 이상 있다', () => {
     expect(places.length).toBeGreaterThan(0)
@@ -53,6 +80,21 @@ describe('가게 데이터', () => {
   test('시안용 자리표시 데이터가 남아 있지 않다', () => {
     expect(places.filter((p) => p.placeholder).map(label)).toEqual([])
   })
+
+  test('출처를 확인할 가게 목록(NEEDS_SOURCE)에는 아직 확인이 필요한 가게만 있다', () => {
+    const pending = places.filter((p) => NEEDS_SOURCE.has(p.id) && unsourced(p).length > 0).map(label)
+    expect([...NEEDS_SOURCE].filter((id) => !pending.includes(id)), '출처를 다 확인했거나 없는 가게예요. NEEDS_SOURCE에서 빼 주세요').toEqual([])
+  })
+
+  test('출처가 없거나 재이용할 수 없는 항목을 찾아낸다', () => {
+    const p: Place = { ...places[0], sources: undefined }
+    const all = FACTS.filter((f) => p[f] !== undefined)
+    const from = (reuse: 'permitted' | 'unknown' | 'restricted') => [{ fields: [...all], verifiedAt: '2026-12-24', method: 'visit' as const, reuse }]
+    expect(unsourced(p)).toEqual(all)
+    expect(unsourced({ ...p, sources: from('unknown') })).toEqual(all)
+    expect(unsourced({ ...p, sources: from('restricted') })).toEqual(all)
+    expect(unsourced({ ...p, sources: from('permitted') })).toEqual([])
+  })
 })
 
 describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
@@ -63,22 +105,48 @@ describe.each(places.map((p) => [p.id, p] as const))('%s', (_, p) => {
     if (p.listName !== undefined) expect(p.listName.trim()).not.toBe('')
   })
 
+  test('영업시간을 언제 어디서 확인했는지 적혀 있다', () => {
+    expect(hoursSourceText(p)).not.toBeNull()
+  })
+
+  test('출처의 형식이 맞다', () => {
+    for (const s of p.sources ?? []) {
+      expect(s.fields.length).toBeGreaterThan(0)
+      expect(s.fields.filter((f) => p[f] === undefined), '값이 없는 항목의 출처가 적혀 있어요').toEqual([])
+      expect(s.verifiedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(new Date(`${s.verifiedAt}T00:00:00Z`).toISOString().slice(0, 10), `없는 날짜예요: ${s.verifiedAt}`).toBe(s.verifiedAt)
+      if (s.sourceUrl !== undefined) expect(new URL(s.sourceUrl).protocol).toBe('https:')
+      if (s.method !== 'visit') expect(s.sourceUrl, '직접 방문이 아니면 출처 주소가 있어야 해요').toBeDefined()
+    }
+  })
+
+  test('NEEDS_SOURCE에 없으면 모든 사실 항목에 재이용할 수 있는 출처가 있다', () => {
+    if (NEEDS_SOURCE.has(p.id)) return
+    expect(unsourced(p), 'AGENTS.md의 출처 규칙을 확인해 주세요').toEqual([])
+  })
+
   test('where가 "○○역 N번 출구 도보 N분" 형식이다', () => {
     // station.ts(역 묶기)와 recommend.ts(도보 시간)가 이 형식을 읽는다
     expect(p.where).toMatch(/^\S+역 \d+번 출구 도보 \d+분$/)
     expect(p.where.startsWith(stationOf(p))).toBe(true)
   })
 
-  test('전화번호는 가게 대표번호만 싣는다(010 금지)', () => {
+  test('전화번호는 가게 대표번호만 싣는다(010·0507 금지)', () => {
     if (p.phone === undefined) return
-    expect(p.phone).not.toMatch(/^010/)
-    // 지역번호·0507 등(0으로 시작) 또는 1588 같은 전국 대표번호
+    // 0507은 네이버 안에서 쓰는 스마트콜 번호라 싣지 않는다(AGENTS.md)
+    expect(p.phone).not.toMatch(/^(010|0507)/)
+    // 지역번호(0으로 시작) 또는 1588 같은 전국 대표번호
     expect(p.phone).toMatch(/^(0\d{1,3}-\d{3,4}-\d{4}|1\d{3}-\d{4})$/)
   })
 
   test('네이버 지도 링크는 버튼이 나오는 주소다', () => {
     if (p.naverMapUrl === undefined) return
     expect(toNaverMapHref(p.naverMapUrl)).not.toBeNull()
+  })
+
+  test('좌표는 재이용할 수 있는 출처에서만 가져온다', () => {
+    // NEEDS_SOURCE에 있는 가게도 예외가 없다. 출처를 못 찾으면 좌표를 비운다
+    expect(unsourced(p)).not.toContain('location')
   })
 
   test('좌표가 있으면 휴대폰에서 길찾기 버튼이 나온다', () => {

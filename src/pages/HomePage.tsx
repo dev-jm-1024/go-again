@@ -74,7 +74,7 @@ export function HomePage() {
   const [regionOpen, setRegionOpen] = useState(false)
   // 오른쪽으로 밀어 길찾기 칸이 열린 줄(한 번에 하나)
   const [swipedId, setSwipedId] = useState<string | null>(null)
-  // 처음 한 번: 첫 줄이 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다(휴대폰에서만 실제로 움직인다)
+  // 처음 한 번: 길찾기를 쓸 수 있는(좌표가 있는) 첫 줄이 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다(휴대폰에서만 실제로 움직인다)
   const [rowHint, setRowHint] = useState(() => !hintSeen(ROW_SWIPE_HINT))
 
   // 공유 링크의 ?place=는 읽은 뒤 주소에서 지운다(뒤로 가기·새로고침 때 다시 열리지 않게)
@@ -110,6 +110,7 @@ export function HomePage() {
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
   const groups = groupByStation(filtered)
   const visible = groups.flatMap((g) => g.places)
+  const hintId = visible.find((p) => p.location)?.id
   // 고른 장소가 필터로 사라졌으면 넓은 화면의 카드는 첫 장소를 보여 준다.
   const detail = visible.find((p) => p.id === selectedId) ?? visible[0]
 
@@ -192,10 +193,10 @@ export function HomePage() {
             {hasPlaceholder && '가게 정보는 아직 예시예요.'}
           </p>
           </div>
-          {/* 장식용 이모지(토스페이스). 출처는 아래 footer와 public/tossface/LICENSE.txt */}
+          {/* 장식용 이모지(Twemoji). 출처는 아래 footer와 public/emoji/LICENSE.txt */}
           <div className="hero-art" aria-hidden="true">
-            <img className="hero-art-main" src={publicPath('tossface/u1F35A.svg')} alt="" width="40" height="40" />
-            <img className="hero-art-sub" src={publicPath('tossface/u2615.svg')} alt="" width="40" height="40" />
+            <img className="hero-art-main" src={publicPath('emoji/cooked-rice.svg')} alt="" width="40" height="40" />
+            <img className="hero-art-sub" src={publicPath('emoji/hot-beverage.svg')} alt="" width="40" height="40" />
           </div>
         </div>
 
@@ -240,9 +241,7 @@ export function HomePage() {
                 {g.station} 근처 <span className="list-group-count">{g.places.length}곳</span>
               </h2>
               <ul className="list">
-                {g.places.map((place) => {
-                  const i = visible.indexOf(place)
-                  return (
+                {g.places.map((place) => (
                   <PlaceListItem
                     key={place.id}
                     place={place}
@@ -252,14 +251,13 @@ export function HomePage() {
                     now={now}
                     swiped={swipedId === place.id}
                     onSwipedChange={(open) => setSwipedId(open ? place.id : null)}
-                    peek={rowHint && i === 0}
+                    peek={rowHint && place.id === hintId}
                     onPeekEnd={() => {
                       markHintSeen(ROW_SWIPE_HINT)
                       setRowHint(false)
                     }}
                   />
-                  )
-                })}
+                ))}
               </ul>
               </Fragment>
               ))

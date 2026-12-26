@@ -1,6 +1,7 @@
-import { INFO_DATE } from '../data/places'
 import { holidayNames } from '../holidays'
 import { useNow } from '../hooks/useNow'
+import { hoursSourceText } from '../hoursSource'
+import { toNaverMapHref } from '../naverMap'
 import { toSeoulTime } from '../openStatus'
 import { placeStatus } from '../placeStatus'
 import type { Place } from '../types'
@@ -9,6 +10,7 @@ import type { Place } from '../types'
 export function PlaceInfo({ place }: { place: Place }) {
   const now = toSeoulTime(useNow())
   const status = placeStatus(place, now)
+  const mapHref = toNaverMapHref(place.naverMapUrl)
   const holiday = holidayNames(now.date)?.[0]
   return (
     <>
@@ -46,10 +48,15 @@ export function PlaceInfo({ place }: { place: Place }) {
             </dd>
           </div>
         )}
-        {place.price && (
+        {/* 가격은 자주 바뀌어 적지 않는다. 최신 가격을 볼 수 있는 곳으로 안내한다 */}
+        {mapHref && (
           <div>
             <dt>가격</dt>
-            <dd>{place.price}</dd>
+            <dd>
+              <a href={mapHref} target="_blank" rel="noopener noreferrer">
+                네이버 지도에서 확인<span className="visually-hidden"> (새 창)</span>
+              </a>
+            </dd>
           </div>
         )}
         {place.seat && (
@@ -60,9 +67,9 @@ export function PlaceInfo({ place }: { place: Place }) {
         )}
       </dl>
       <p className="facts-note">
-        {INFO_DATE} 네이버 지도 기준이에요.{' '}
-        {holiday ? `오늘은 공휴일(${holiday})이라 영업시간이 다를 수 있어요.` : '공휴일에는 영업시간이 다를 수 있어요.'} 가기 전에 한
-        번 더 확인해 주세요.
+        {hoursSourceText(place)}{' '}
+        영업 상태는 이 시간으로 계산해서 실제와 다를 수 있어요.{' '}
+        {holiday ? `오늘은 공휴일(${holiday})이니` : '공휴일에는 특히'} 가기 전에 한 번 더 확인해 주세요.
       </p>
     </>
   )

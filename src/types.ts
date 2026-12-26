@@ -6,6 +6,22 @@ export type Audience = 'solo' | 'friends'
 /** 위쪽 필터가 된다. */
 export type Kind = '식당' | '카페'
 
+/** 가게 정보의 출처. 무엇을 어디서 언제 어떻게 확인했는지 적는다. 규칙은 AGENTS.md. */
+export interface DataSource {
+  /** 이 출처로 확인한 항목 */
+  fields: (keyof Place)[]
+  /** 확인한 페이지. 직접 방문했거나 매장에 물었으면 없다. */
+  sourceUrl?: string
+  /** 확인한 날짜. 'YYYY-MM-DD' */
+  verifiedAt: string
+  /** visit: 직접 방문·매장 문의, manual: 페이지를 보고 옮겨 적음, public-data: 공공데이터, authorized-api: 허가받은 API */
+  method: 'visit' | 'manual' | 'public-data' | 'authorized-api'
+  /** 저장·재배포할 수 있는지. 확인하지 못했으면 unknown */
+  reuse: 'permitted' | 'unknown' | 'restricted'
+  /** 덧붙일 말. 예: 값을 얻은 특별한 방법 */
+  note?: string
+}
+
 export interface Place {
   /** 겹치지 않는 값. 예: 'gukbap-1' */
   id: string
@@ -24,8 +40,6 @@ export interface Place {
   where: string
   /** 왜 좋았는지 한두 문장. 없으면 화면에서 숨긴다. */
   memo?: string
-  /** 예: '1만 원 안팎'. 없으면 화면에서 숨긴다. */
-  price?: string
   /** 예: '바 좌석', '4인 테이블'. 없으면 화면에서 숨긴다. */
   seat?: string
   /** 도로명 주소 */
@@ -47,7 +61,7 @@ export interface Place {
    * 공휴일에는 라스트오더를 모르는 것으로 본다.
    */
   holidayHours?: DayHours
-  /** 가게 대표번호. 예: '0507-1420-0464'. 010 번호는 싣지 않는다. 없으면 화면에서 전화 줄을 숨긴다. */
+  /** 가게 대표번호. 예: '031-123-4567'. 010 번호와 네이버 스마트콜(0507) 번호는 싣지 않는다. 없으면 화면에서 전화 줄을 숨긴다. */
   phone?: string
   /**
    * 네이버 지도 장소 링크. 네이버 지도에서 가게를 찾아 공유 → 링크 복사로 얻는다.
@@ -57,10 +71,12 @@ export interface Place {
   naverMapUrl?: string
   /**
    * 가게 좌표. 있으면 휴대폰에서 "길찾기" 버튼이 나와 네이버 지도 앱의 도보 길찾기를 바로 연다.
-   * 다른 가게 정보와 같이 네이버 지도 등록 위치를 보고 직접 옮겨 적는다(자동 수집하지 않는다).
+   * 저장·재배포가 허용되는 출처(공공데이터 등)에서만 가져온다. 지도 서비스의 좌표를 옮기거나 지도 주소를 풀어 쓰지 않는다(AGENTS.md).
    * 예: { lat: 37.4321, lng: 127.1290 }
    */
   location?: { lat: number; lng: number }
+  /** 항목별 출처. 새 가게는 반드시 적는다(places.test.ts가 검사한다). 영업시간의 출처는 상세 아래에 보인다(hoursSource.ts). */
+  sources?: DataSource[]
   /** 시안용 자리표시 데이터. 실제 장소로 바꾸면 지운다. */
   placeholder?: boolean
 }
