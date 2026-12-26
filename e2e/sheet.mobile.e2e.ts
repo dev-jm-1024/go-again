@@ -245,3 +245,34 @@ test('첫 방문이면 맨 윗줄에 좌표가 없어도 길찾기 안내(줄 �
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), ROW_SWIPE_HINT)).toBe('1')
   await page.close()
 })
+
+test('시트 아래 블러는 바닥에 붙어 있고(중간에 끊긴 선이 없게), 끝까지 내리면 사라진다', async ({ page }) => {
+  await freezeAt(page, '2026-12-15 12:00')
+  await page.goto('?place=uijeongbu-budae')
+  await expect(sheet(page)).toBeVisible()
+  const body = page.locator('dialog.sheet[open] .sheet-body')
+  // 블러는 가상 요소라 위치를 바로 잴 수 없다. 누름을 받게 만들어, 버튼 위의 점을 블러가 덮는지로 잰다.
+  await page.addStyleTag({ content: '.sheet-body::after { pointer-events: auto !important; }' })
+  // 올라오는 전환이 끝나야 위치를 잴 수 있다
+  await expect.poll(() => sheet(page).evaluate((d) => Math.round(d.getBoundingClientRect().bottom - innerHeight))).toBe(0)
+
+  const covered = await body.evaluate((el) => {
+    const button = el.querySelector('.map-button')!
+    const bottom = el.getBoundingClientRect().bottom
+    // 버튼의 가운데가 시트 바닥에 걸치게 내린다
+    const at = button.getBoundingClientRect()
+    el.scrollTop += at.top + at.height / 2 - bottom
+    const { left, width, top } = button.getBoundingClientRect()
+    const hit = (y: number) => document.elementFromPoint(left + width / 2, y) === el
+    return { overlaps: top < bottom - 10, atBottom: hit(bottom - 1), above: hit(top + 1) }
+  })
+  expect(covered).toEqual({ overlaps: true, atBottom: true, above: true })
+
+  const end = await body.evaluate((el) => {
+    el.scrollTop = el.scrollHeight
+    return el.getBoundingClientRect().bottom - el.querySelector('.map-button')!.getBoundingClientRect().bottom
+  })
+  // 블러 상자가 스크롤을 늘리지 않아 마지막 버튼 아래에는 안쪽 여백만 남는다
+  expect(end).toBeCloseTo(24, 0)
+  await expect.poll(() => body.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('0')
+})
