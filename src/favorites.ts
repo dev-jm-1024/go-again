@@ -37,15 +37,22 @@ function update(next: string[]) {
   for (const notify of listeners) notify()
 }
 
-/** 없으면 넣고 있으면 뺀다. 저장이 막혀 있어도 화면을 새로 열기 전까지는 기억한다. */
-export function toggleFavorite(id: string) {
-  update(favorites.includes(id) ? favorites.filter((f) => f !== id) : [...favorites, id])
+/** 저장이 막혀 있어도 화면을 새로 열기 전까지는 기억한다 */
+function save(next: string[]) {
+  update(next)
   try {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites))
   } catch {
     // 사생활 보호 모드 등에서 저장이 막히면 무시한다
   }
 }
+
+export const addFavorites = (ids: string[]) => save([...new Set([...favorites, ...ids])])
+
+export const removeFavorites = (ids: string[]) => save(favorites.filter((f) => !ids.includes(f)))
+
+/** 없으면 넣고 있으면 뺀다 */
+export const toggleFavorite = (id: string) => (favorites.includes(id) ? removeFavorites([id]) : addFavorites([id]))
 
 export const getFavorites = () => favorites
 

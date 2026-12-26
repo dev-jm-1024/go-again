@@ -252,6 +252,104 @@
   margin-top: 0;
 }
 
+/* 즐겨찾기의 "편집"·"취소"는 제목과 떨어뜨려 오른쪽 끝에 둔다 */
+.topbar-title + .region-button {
+  margin-left: auto;
+}
+
+/* 즐겨찾기 편집: 고르기 동그라미, 전체 선택, 아래의 해제 버튼 */
+.check-icon {
+  flex: none;
+  fill: none;
+  stroke: var(--grey-500);
+}
+
+.check-icon[data-checked] {
+  fill: var(--blue-strong);
+  stroke: var(--blue-strong);
+}
+
+.pick-all {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-700);
+  cursor: pointer;
+}
+
+.pick-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 24px 0;
+  background: linear-gradient(transparent, #fff 24px);
+}
+
+.pick-bar button {
+  width: 100%;
+  min-height: 52px;
+  background: var(--blue-strong);
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.pick-bar button:active {
+  background: var(--blue-deep);
+}
+
+.pick-bar button:disabled {
+  background: var(--grey-100);
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+/* 한 번에 해제한 뒤 아래에 잠깐 뜨는 알림 */
+.undo-toast {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 20px;
+  background: var(--grey-800);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.undo-toast[data-visible='false'] {
+  /* 칸은 남기되(화면 낭독기) 보이지 않게 */
+  padding: 0;
+  background: none;
+}
+
+.undo-toast button {
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 700;
+  color: #9ecbff;
+  cursor: pointer;
+}
+
 .favorites-note {
   margin: 20px 16px 0;
   font-size: 13px;
@@ -904,6 +1002,20 @@
 
   .favorites-note {
     margin-inline: 0;
+  }
+
+  /* 휴대폰: 목록이 짧아도 엄지가 닿는 화면 맨 아래에 둔다 */
+  .pick-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    padding: 24px 24px calc(16px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, #fff 24px);
+  }
+
+  /* 맨 끝까지 내렸을 때 해제 버튼이 푸터를 가리지 않게 */
+  #root:has(.pick-bar) .footer {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
   }
 
   .hero {

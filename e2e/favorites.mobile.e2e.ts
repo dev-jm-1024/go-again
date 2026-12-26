@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { FAVORITES_KEY } from '../src/favorites.ts'
 import { freezeAt, row, rowButton, skipHints } from './helpers.ts'
 
 /* 즐겨찾기(휴대폰 화면): 상세 시트에서 저장하고 모아 본다 */
@@ -55,4 +56,23 @@ test('시트에서 저장하고, 즐겨찾기 안에서만 넘겨 본다', async
   await expect(row(page, last).locator('button.row')).toBeFocused()
   await expect(page.getByRole('button', { name: '즐겨찾기 보기' })).toBeVisible()
   await expect(page.locator('.row-favorite')).toHaveCount(1)
+})
+
+test('편집 중에는 줄을 눌러도 시트가 열리지 않고 골라진다', async ({ page }) => {
+  await page.evaluate((k) => localStorage.setItem(k, '["hetssal","sojil"]'), FAVORITES_KEY)
+  await page.goto('?favorites=1')
+  await page.getByRole('button', { name: '편집' }).tap()
+  await rowButton(page, 0).tap()
+  await expect(rowButton(page, 0)).toBeChecked()
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  // 밀어서 길찾기도 쉰다
+  await expect(page.locator('.row-action')).toHaveCount(0)
+  // 맨 끝까지 내리면 푸터가 해제 버튼에 가려지지 않는다
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const footer = (await page.locator('.footer p').last().boundingBox())!
+  const bar = (await page.locator('.pick-bar button').boundingBox())!
+  expect(footer.y + footer.height).toBeLessThanOrEqual(bar.y)
+  await page.getByRole('button', { name: '1곳 해제' }).tap()
+  await expect(page.locator('.list li')).toHaveCount(1)
+  await expect(page.locator('.row-action')).toHaveCount(1)
 })

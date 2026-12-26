@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { inTab } from '../audience'
+import { CheckIcon } from '../components/CheckIcon'
 import { KindFilter, type KindFilterValue } from '../components/KindFilter'
 import { PlaceDetail } from '../components/PlaceDetail'
 import { PlaceListItem } from '../components/PlaceListItem'
@@ -12,8 +13,9 @@ import { SearchBar } from '../components/SearchBar'
 import { StarIcon } from '../components/StarIcon'
 import { TimeFilter } from '../components/TimeFilter'
 import { TimeSheet } from '../components/TimeSheet'
+import { UndoToast } from '../components/UndoToast'
 import { places } from '../data/places'
-import { FAVORITES_PARAM, useFavorites } from '../favorites'
+import { addFavorites, FAVORITES_PARAM, removeFavorites, useFavorites } from '../favorites'
 import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
@@ -112,6 +114,10 @@ export function HomePage() {
   }
   // 즐겨찾기 화면의 오른쪽 카드. 별을 꺼서 목록에서 빠져도 다른 가게를 고를 때까지 그대로 두어, 별을 다시 눌러 되돌릴 수 있게 한다.
   const [favoriteCardId, setFavoriteCardId] = useState<string | null>(null)
+  // 즐겨찾기 편집: 여러 곳을 골라 한 번에 해제한다. null이면 편집 중이 아니다.
+  const [picked, setPicked] = useState<string[] | null>(null)
+  // 방금 한 번에 해제한 곳. 되돌리기에 쓴다.
+  const [removed, setRemoved] = useState<string[] | null>(null)
   const [query, setQuery] = useState('')
   // 언제 갈지. 고르면 결과를 그 시간에 갈 수 있는 정도로 묶는다(visitTime.ts).
   const [when, setWhen] = useState<When | null>(null)
@@ -128,6 +134,8 @@ export function HomePage() {
     setView(viewInUrl)
     setFavoriteRows(favorites)
     setFavoriteCardId(null)
+    setPicked(null)
+    setRemoved(null)
     if (viewInUrl !== 'search') {
       setQuery('')
       setWhen(null)
@@ -263,6 +271,8 @@ export function HomePage() {
     // 주소가 바뀌기를 기다리지 않고 바로 닫는다. 닫기 버튼이 곧장 사라져, 빠르게 두 번 눌러도 뒤로 가기는 한 번만 된다.
     flushSync(() => {
       setView('list')
+      setPicked(null)
+      setRemoved(null)
       setQuery('')
       setWhen(null)
     })
@@ -305,7 +315,38 @@ export function HomePage() {
     return () => window.removeEventListener('resize', placeTimeSheet)
   }, [timeOpen])
 
+  // 고른 뒤에 다른 곳(카드의 별, 다른 탭)에서 해제한 가게는 뺀다
+  const pickedIds = view === 'favorites' && visible.length > 0 ? (picked?.filter((id) => visible.some((p) => p.id === id)) ?? null) : null
+  const allPicked = pickedIds?.length === visible.length
+
+  const startEditing = () => {
+    setSwipedId(null)
+    setRemoved(null)
+    setPicked([])
+  }
+
+  /** 누른 버튼이 사라지므로 초점을 제목으로 옮긴다 */
+  const focusTitle = () => document.getElementById('page-title')?.focus({ preventScroll: true })
+
+  const removePicked = () => {
+    if (!pickedIds?.length) return
+    removeFavorites(pickedIds)
+    setRemoved(pickedIds)
+    setPicked(null)
+    focusTitle()
+  }
+
+  const undoRemove = () => {
+    if (removed) addFavorites(removed)
+    setRemoved(null)
+    focusTitle()
+  }
+
   const select = (id: string) => {
+    if (pickedIds) {
+      setPicked(pickedIds.includes(id) ? pickedIds.filter((p) => p !== id) : [...pickedIds, id])
+      return
+    }
     if (narrow) {
       setSheetId(id)
       setSheetWhen(when)
@@ -362,6 +403,7 @@ export function HomePage() {
           place={place}
           fullName={searching}
           favorite={favorites.includes(place.id)}
+          checked={pickedIds?.includes(place.id)}
           visit={byTime && when ? visitFit(place, when, now) : undefined}
           selected={place.id === detail?.id}
           opensSheet={narrow}
@@ -398,6 +440,11 @@ export function HomePage() {
               <h1 id="page-title" className="topbar-title" tabIndex={-1}>
                 즐겨찾기
               </h1>
+              {visible.length > 0 && (
+                <button type="button" className="region-button" onClick={pickedIds ? () => setPicked(null) : startEditing}>
+                  {pickedIds ? '취소' : '편집'}
+                </button>
+              )}
             </>
           ) : (
             <>
@@ -476,17 +523,34 @@ export function HomePage() {
               {/* 즐겨찾기가 비었으면 "0곳" 대신 아래 안내가 알려 준다 */}
               <div className={byTime || (view === 'favorites' && nothingDrawn) ? 'visually-hidden' : 'results-head'}>
                 <p className="count" aria-live="polite">
-                  {byTime
+                  {pickedIds
+                    ? pickedIds.length > 0
+                      ? `${pickedIds.length}곳 골랐어요`
+                      : '해제할 곳을 골라 주세요'
+                    : byTime
                     ? `갈 수 있는 곳 ${visitable}곳`
                     : `${searching && query.trim() ? '검색 결과' : '모두'} ${visible.length}곳`}
                   {/* 아래에 따로 묶인 다른 역 가게도 센다는 것을 적어 둔다 */}
                   {!byTime &&
+                    !pickedIds &&
                     stations.length > 1 &&
                     ` (${stations
                       .filter((g) => g.station !== HOME_STATION)
                       .map((g) => `${g.station} ${staying(g.places).length}곳`)
                       .join(', ')} 포함)`}
                 </p>
+                {pickedIds && (
+                  <button
+                    type="button"
+                    className="pick-all"
+                    role="checkbox"
+                    aria-checked={allPicked ? true : pickedIds.length > 0 ? 'mixed' : false}
+                    onClick={() => setPicked(allPicked ? [] : visible.map((p) => p.id))}
+                  >
+                    <CheckIcon checked={allPicked} />
+                    전체 선택
+                  </button>
+                )}
               </div>
 
             {searching && when && when !== 'now' && isPast(when, now) ? (
@@ -524,13 +588,22 @@ export function HomePage() {
               </p>
             )}
             </div>
+            {pickedIds && (
+              <div className="pick-bar">
+                <button type="button" disabled={pickedIds.length === 0} onClick={removePicked}>
+                  {pickedIds.length > 0 ? `${pickedIds.length}곳 해제` : '해제'}
+                </button>
+              </div>
+            )}
           </section>
 
           {!narrow && detail && <PlaceDetail place={detail} visit={visitInfo(detail, when)} />}
         </div>
       </main>
 
-      <ScrollTopButton focusTargetId="page-title" />
+      {/* 아래에 해제 버튼이나 되돌리기가 있으면 겹치므로 숨긴다 */}
+      {!pickedIds && !removed && <ScrollTopButton focusTargetId="page-title" />}
+      <UndoToast message={removed && `${removed.length}곳을 해제했어요`} onUndo={undoRemove} onHide={() => setRemoved(null)} />
 
       <RegionSheet open={regionOpen} onClose={() => setRegionOpen(false)} />
 

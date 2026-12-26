@@ -39,6 +39,16 @@ describe('저장', () => {
     expect((await open()).getFavorites()).toEqual(['sojil'])
   })
 
+  test('여러 곳을 한 번에 빼고 되돌린다', async () => {
+    saved.set(FAVORITES_KEY, '["a","b","c"]')
+    const { addFavorites, getFavorites, removeFavorites } = await open()
+    removeFavorites(['a', 'c', '없는 곳'])
+    expect(getFavorites()).toEqual(['b'])
+    addFavorites(['a', 'b', 'c'])
+    expect([...getFavorites()].sort()).toEqual(['a', 'b', 'c'])
+    expect(parseFavorites(saved.get(FAVORITES_KEY)!)).toHaveLength(3)
+  })
+
   test('저장이 막혀 있어도 오류 없이 화면에서는 바뀐다', async () => {
     const blocked = () => {
       throw new DOMException('막힘', 'SecurityError')

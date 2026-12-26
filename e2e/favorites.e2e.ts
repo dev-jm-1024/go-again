@@ -124,6 +124,83 @@ test('움직임 줄이기 설정이면 접히는 효과 없이 바로 사라진�
   expect(left).toBe(1)
 })
 
+test.describe('편집', () => {
+  const pick = (page: Page, name: string) => page.locator('.list').getByRole('checkbox', { name })
+  const all = (page: Page) => page.getByRole('checkbox', { name: '전체 선택' })
+  const toast = (page: Page) => page.locator('.undo-toast')
+
+  test.beforeEach(async ({ page }) => {
+    await save(page, '["hetssal","sojil","gumo-coffee"]')
+    await page.goto('?favorites=1')
+  })
+
+  test('고른 곳만 한 번에 해제하고 되돌린다', async ({ page }) => {
+    const card = await page.locator('.detail .detail-name').innerText()
+    await page.getByRole('button', { name: '편집' }).click()
+    await expect(page.locator('.pick-bar button')).toBeDisabled()
+    await pick(page, '햇쌀').click()
+    await pick(page, '소질').click()
+    await expect(pick(page, '햇쌀')).toBeChecked()
+    await expect(page.locator('.count')).toHaveText('2곳 골랐어요')
+    // 고르는 동안에는 카드가 바뀌지 않는다
+    await expect(page.locator('.detail .detail-name')).toHaveText(card)
+    await page.getByRole('button', { name: '2곳 해제' }).click()
+
+    await expect.poll(() => names(page)).toEqual(['구모 커피 삼에프'])
+    await expect(page.locator('.count')).toHaveText('모두 1곳')
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
+    await expect(toast(page)).toContainText('2곳을 해제했어요')
+    await page.getByRole('button', { name: '되돌리기' }).click()
+    await expect(page.locator('.count')).toHaveText('모두 3곳')
+    await expect(toast(page).getByRole('button')).toHaveCount(0)
+  })
+
+  test('전체를 골라 모두 해제하면 안내가 나오고, 거기서도 되돌릴 수 있다', async ({ page }) => {
+    await page.getByRole('button', { name: '편집' }).click()
+    await pick(page, '햇쌀').click()
+    await expect(all(page)).toHaveAttribute('aria-checked', 'mixed')
+    await all(page).click()
+    await expect(all(page)).toBeChecked()
+    await all(page).click()
+    await expect(page.locator('.count')).toHaveText('해제할 곳을 골라 주세요')
+    await all(page).click()
+    await page.getByRole('button', { name: '3곳 해제' }).click()
+    await expect(page.locator('.favorites-empty')).toBeVisible()
+    await expect(page.getByRole('button', { name: '편집' })).toHaveCount(0)
+    await page.getByRole('button', { name: '되돌리기' }).click()
+    await expect(page.locator('.list li')).toHaveCount(3)
+  })
+
+  test('취소하면 그대로 남고, 다시 편집하면 고른 것이 비어 있다', async ({ page }) => {
+    await page.getByRole('button', { name: '편집' }).click()
+    await all(page).click()
+    await page.getByRole('button', { name: '취소' }).click()
+    await expect(page.locator('.row-favorite')).toHaveCount(3)
+    await page.getByRole('button', { name: '편집' }).click()
+    await expect(page.locator('.pick-bar button')).toBeDisabled()
+  })
+
+  test('되돌리기는 잠시 뒤 사라지고, 화면을 나가면 바로 사라진다', async ({ page }) => {
+    await page.clock.install()
+    const removeAll = async () => {
+      await page.getByRole('button', { name: '편집' }).click()
+      await all(page).click()
+      await page.locator('.pick-bar button').click()
+    }
+    await removeAll()
+    await page.mouse.move(0, 0)
+    await expect(toast(page).getByRole('button')).toBeVisible()
+    await page.clock.runFor(8500)
+    await expect(toast(page).getByRole('button')).toHaveCount(0)
+
+    await save(page, '["hetssal"]')
+    await page.reload()
+    await removeAll()
+    await closeButton(page).click()
+    await expect(toast(page).getByRole('button')).toHaveCount(0)
+  })
+})
+
 test('없어진 가게의 id나 깨진 값이 저장돼 있어도 열린다', async ({ page }) => {
   await save(page, '["없어진-가게","sojil"]')
   await page.goto('?favorites=1')

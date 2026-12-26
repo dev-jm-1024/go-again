@@ -43,7 +43,7 @@ test('추천 질문, 결과, 자세히 보기', async ({ page }) => {
   expect(await scan(page)).toEqual([])
 })
 
-test('즐겨찾기: 비었을 때와 저장한 곳이 있을 때', async ({ page }) => {
+test('즐겨찾기: 비었을 때, 저장한 곳이 있을 때, 편집할 때', async ({ page }) => {
   await page.goto('?favorites=1')
   await expect(page.locator('.favorites-empty')).toBeVisible()
   expect(await scan(page)).toEqual([])
@@ -51,6 +51,13 @@ test('즐겨찾기: 비었을 때와 저장한 곳이 있을 때', async ({ page
   await page.locator('.detail .favorite-button').click()
   await page.getByRole('button', { name: '즐겨찾기 보기' }).click()
   await expect(page.locator('.row-favorite')).toHaveCount(1)
+  expect(await scan(page)).toEqual([])
+  await page.getByRole('button', { name: '편집' }).click()
+  expect(await scan(page)).toEqual([])
+  await page.getByRole('checkbox', { name: '전체 선택' }).click()
+  expect(await scan(page)).toEqual([])
+  await page.getByRole('button', { name: '1곳 해제' }).click()
+  await expect(page.locator('.favorites-empty')).toBeVisible()
   expect(await scan(page)).toEqual([])
 })
 

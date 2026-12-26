@@ -6,6 +6,7 @@ import { placeStatus, placeTodayHours } from '../placeStatus'
 import type { Place } from '../types'
 import { HOME_STATION, stationOf } from '../station'
 import type { VisitFit } from '../visitTime'
+import { CheckIcon } from './CheckIcon'
 import { PlaceTile } from './PlaceTile'
 import { StarIcon } from './StarIcon'
 
@@ -21,6 +22,8 @@ interface Props {
   fullName: boolean
   /** 즐겨찾기한 곳이면 이름 옆에 별을 보인다(누르는 것은 상세의 별) */
   favorite: boolean
+  /** 여러 곳을 고르는 중이면 이 줄을 골랐는지. 누르면 상세 대신 고르기가 된다(onSelect). 고르는 중이 아니면 없다. */
+  checked?: boolean
   /** 시간으로 찾았을 때 그 시간에 갈 수 있는지. 지금 영업 상태 대신 보인다. */
   visit?: VisitFit
   /** 넓은 화면에서 오른쪽 카드에 보이는 장소인지 */
@@ -41,10 +44,11 @@ interface Props {
   onLeft: () => void
 }
 
-export function PlaceListItem({ place, fullName, favorite, visit, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd, leaving, onLeft }: Props) {
+export function PlaceListItem({ place, fullName, favorite, checked, visit, selected, opensSheet, onSelect, now, swiped, onSwipedChange, peek, onPeekEnd, leaving, onLeft }: Props) {
   const status = placeStatus(place, now)
+  const picking = checked !== undefined
   // 휴대폰이고 좌표가 있을 때만 밀어서 길찾기를 쓸 수 있다
-  const route = opensSheet ? buildRouteLink(place, platform, window.location.origin) : null
+  const route = opensSheet && !picking ? buildRouteLink(place, platform, window.location.origin) : null
 
   const itemRef = useRef<HTMLLIElement>(null)
   const left = useEffectEvent(onLeft)
@@ -171,9 +175,11 @@ export function PlaceListItem({ place, fullName, favorite, visit, selected, open
         type="button"
         className="row"
         data-peek={(peek && !!route) || undefined}
-        aria-haspopup={opensSheet ? 'dialog' : undefined}
+        role={picking ? 'checkbox' : undefined}
+        aria-checked={checked}
+        aria-haspopup={opensSheet && !picking ? 'dialog' : undefined}
         // 넓은 화면에서 오른쪽 카드에 보이는 줄. 다시 눌러도 꺼지지 않으므로 토글(aria-pressed)이 아니라 현재 항목으로 알린다.
-        aria-current={!opensSheet && selected ? 'true' : undefined}
+        aria-current={!opensSheet && !picking && selected ? 'true' : undefined}
         onClick={onClick}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -183,6 +189,7 @@ export function PlaceListItem({ place, fullName, favorite, visit, selected, open
           if (e.target === e.currentTarget && e.animationName === 'row-peek') onPeekEnd()
         }}
       >
+        {picking && <CheckIcon checked={checked} />}
         <PlaceTile place={place} size="m" />
         <span className="row-text">
           <span className="row-title">
@@ -212,7 +219,7 @@ export function PlaceListItem({ place, fullName, favorite, visit, selected, open
             </span>
           )
         )}
-        {opensSheet && (
+        {opensSheet && !picking && (
           // 눌러서 상세를 볼 수 있다는 표시
           <svg className="row-chevron" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
