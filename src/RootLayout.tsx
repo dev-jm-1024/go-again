@@ -28,10 +28,13 @@ export function RootLayout() {
         </p>
         <p>
           이모지:{' '}
-          <a href="https://toss.im/tossface/copyright" target="_blank" rel="noopener noreferrer">
-            토스페이스<span className="visually-hidden"> (새 창)</span>
+          <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">
+            Twemoji<span className="visually-hidden"> (새 창)</span>
           </a>{' '}
-          (<a href={publicPath('tossface/LICENSE.txt')}>라이선스</a>)
+          (<a href={publicPath('emoji/LICENSE.txt')}>CC BY 4.0</a>)
+          {/* 묶인 라이브러리의 저작권 고지. 빌드할 때 만든다(vite.config.ts) */}
+          {' · '}
+          <a href={publicPath('licenses.txt')}>오픈소스 라이선스</a>
         </p>
       </footer>
       <ScrollRestoration />

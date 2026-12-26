@@ -41,5 +41,7 @@ function spaFallback(): Plugin {
 export default defineConfig({
   // 배포 주소의 경로. GitHub Pages 프로젝트 페이지면 BASE_PATH=/저장소명/ 으로 빌드한다.
   base: process.env.BASE_PATH ?? '/',
+  // 묶인 라이브러리(MIT)의 저작권 고지를 배포본에 같이 넣는다. footer에서 연결한다.
+  build: { license: { fileName: 'licenses.txt' } },
   plugins: [react(), socialUrls(), spaFallback()],
 })

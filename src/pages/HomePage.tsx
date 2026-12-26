@@ -193,10 +193,10 @@ export function HomePage() {
             {hasPlaceholder && '가게 정보는 아직 예시예요.'}
           </p>
           </div>
-          {/* 장식용 이모지(토스페이스). 출처는 아래 footer와 public/tossface/LICENSE.txt */}
+          {/* 장식용 이모지(Twemoji). 출처는 아래 footer와 public/emoji/LICENSE.txt */}
           <div className="hero-art" aria-hidden="true">
-            <img className="hero-art-main" src={publicPath('tossface/u1F35A.svg')} alt="" width="40" height="40" />
-            <img className="hero-art-sub" src={publicPath('tossface/u2615.svg')} alt="" width="40" height="40" />
+            <img className="hero-art-main" src={publicPath('emoji/cooked-rice.svg')} alt="" width="40" height="40" />
+            <img className="hero-art-sub" src={publicPath('emoji/hot-beverage.svg')} alt="" width="40" height="40" />
           </div>
         </div>
 

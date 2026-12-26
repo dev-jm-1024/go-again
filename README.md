@@ -50,13 +50,13 @@ pnpm preview  # 빌드 결과 확인
 ## 출처
 
 - 아이콘·프로필 이미지: OpenAI로 생성
-- 이모지: [토스페이스](https://toss.im/tossface/copyright) ([라이선스](public/tossface/LICENSE.txt))
-- 만든 도구: React, TypeScript, Vite, React Router, oxlint
+- 이모지: [Twemoji](https://github.com/jdecked/twemoji) (CC BY 4.0. [라이선스](public/emoji/LICENSE.txt))
+- 만든 도구: React, TypeScript, Vite, React Router, oxlint. 배포본에 묶인 라이브러리의 저작권 고지는 빌드할 때 `licenses.txt`로 만들어요.
 
 ## 라이선스
 
 코드는 [MIT](LICENSE)예요. 아래는 대상이 아니에요.
 
 - `src/data/`의 가게 정보와 메모
-- `public/`의 이미지 (토스페이스 이모지는 토스페이스 라이선스를 따라요)
+- `public/`의 이미지 (`public/emoji/`는 그 폴더의 라이선스를 따라요)
 - `design/`의 원본 이미지
