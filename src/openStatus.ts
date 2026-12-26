@@ -53,13 +53,13 @@ export const weekSchedule = (week: WeekHours, { day }: Pick<SeoulTime, 'day'>, l
 const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토']
 const DAY = 24 * 60
 
-const toMinutes = (hm: string) => {
+export const toMinutes = (hm: string) => {
   const m = /^(\d{1,2}):([0-5]\d)$/.exec(hm.trim())
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN
 }
 
 /** 하루치 문자열을 [시작, 끝] 분 배열로. 형식이 틀리면 null(모름으로 다룬다). */
-function parseDay(value: DayHours): [number, number][] | null {
+export function parseDay(value: DayHours): [number, number][] | null {
   if (value === null) return null
   if (value.trim() === '') return []
   const ranges = value.split(',').map((part) => part.split('-').map(toMinutes))

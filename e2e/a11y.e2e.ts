@@ -49,3 +49,25 @@ test('지역 시트', async ({ page }) => {
   await expect(page.locator('dialog[open]')).toBeVisible()
   expect(await scan(page)).toEqual([])
 })
+
+test('검색: 결과가 있을 때와 없을 때', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('button', { name: '가게 검색' }).click()
+  await page.getByRole('searchbox').fill('부대')
+  await expect(page.locator('.count')).toHaveText(/^검색 결과 3곳/)
+  expect(await scan(page)).toEqual([])
+  await page.getByRole('searchbox').fill('없는가게')
+  await expect(page.locator('.empty')).toBeVisible()
+  expect(await scan(page)).toEqual([])
+})
+
+test('시간으로 찾기: 묶음 결과와 직접 고르기 창', async ({ page }) => {
+  await page.goto('?search=1')
+  await page.getByRole('button', { name: '저녁' }).click()
+  await page.getByRole('button', { name: /못 가는 \d+곳 보기/ }).click()
+  await expect(page.locator('.row-item[data-closed]').first()).toBeVisible()
+  expect(await scan(page)).toEqual([])
+  await page.getByRole('button', { name: /변경/ }).click()
+  await expect(page.locator('dialog[open]')).toBeVisible()
+  expect(await scan(page)).toEqual([])
+})

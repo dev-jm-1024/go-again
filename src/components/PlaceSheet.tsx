@@ -2,6 +2,7 @@ import { useEffect, useRef, type PointerEvent } from 'react'
 import { useBackdropClose } from '../hooks/useBackdropClose'
 import { useSheetDialog } from '../hooks/useSheetDialog'
 import type { Place } from '../types'
+import type { VisitInfo } from '../visitTime'
 import { PlaceActions } from './PlaceActions'
 import { PlaceInfo } from './PlaceInfo'
 import { PlaceTile } from './PlaceTile'
@@ -9,6 +10,8 @@ import { PlaceTile } from './PlaceTile'
 interface Props {
   /** 보여 줄 장소. 닫히는 동안에도 내용이 남아 있도록 마지막 장소를 계속 넘긴다. */
   place: Place | null
+  /** 시간으로 찾았을 때 그 시간에 갈 수 있는지 */
+  visit?: VisitInfo
   open: boolean
   onClose: () => void
   /** 지금 목록에서 몇 번째인지(1부터)와 전체 개수 */
@@ -27,7 +30,7 @@ interface Props {
 /** 이 거리(px)보다 길게 좌우로 밀면 다음·이전 가게로 넘긴다 */
 const SWIPE_DISTANCE = 60
 /** 좁은 화면에서 아래에서 올라오는 상세 시트 */
-export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hint, onHintEnd, dir }: Props) {
+export function PlaceSheet({ place, visit, open, onClose, position, onPrev, onNext, hint, onHintEnd, dir }: Props) {
   // 브라우저는 첫 버튼(이전)에 초점을 두는데, 제목에 두어야 화면 낭독기가 가게 이름부터 읽는다
   const ref = useSheetDialog(open, 'sheet-title')
   const backdrop = useBackdropClose(onClose)
@@ -162,7 +165,7 @@ export function PlaceSheet({ place, open, onClose, position, onPrev, onNext, hin
               {place.name}
             </h2>
           </div>
-          <PlaceInfo place={place} />
+          <PlaceInfo place={place} visit={visit} />
           <PlaceActions place={place} />
           </div>
         </div>
