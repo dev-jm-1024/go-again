@@ -2195,11 +2195,11 @@ html:has(.sheet[open]) {
 
   .row-action[data-action='remove'] {
     inset: 0 0 0 auto;
-    background: var(--grey-700);
+    background: var(--red);
   }
 
   .row-action[data-action='remove']:active {
-    background: var(--grey-800);
+    background: var(--red-deep);
   }
 
   .row[data-peek] {
