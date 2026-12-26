@@ -307,19 +307,25 @@ test('시트가 조금만 넘치면 가려진 만큼만 흐려지고, 다 보이
       await page.goto('?place=sinsagol-gamjatang')
       await expect(sheet(page)).toBeVisible()
     }
-    // 글꼴 등에 따라 몇 px 다를 수 있으므로, 넘친 양은 실제로 잰 값을 쓴다
-    await expect.poll(async () => Math.abs((await look()).over - over)).toBeLessThanOrEqual(6)
-    const s = await look()
-    expect(s.over).toBeGreaterThan(0)
-    const hidden = Math.min(s.over, 96)
-    expect(Math.abs(s.bottom - hidden), `${over}px 넘침`).toBeLessThanOrEqual(1)
-    expect(Math.abs(s.blur - hidden / 96)).toBeLessThan(0.02)
-    expect(s.top).toBe(0)
-    if (s.over <= 12) expect(s.bottom).toBeLessThanOrEqual(s.below)
+    // 스크롤에 묶인 값은 다음 화면을 그릴 때 바뀐다. 바로 읽으면 직전 값일 수 있어, 맞을 때까지 다시 읽는다.
+    // 글꼴 등에 따라 몇 px 다를 수 있으므로, 넘친 양은 실제로 잰 값을 쓴다.
+    await expect(async () => {
+      const s = await look()
+      const hidden = Math.min(s.over, 96)
+      expect(s.over).toBeGreaterThan(0)
+      expect(Math.abs(s.over - over)).toBeLessThanOrEqual(6)
+      expect(Math.abs(s.bottom - hidden), `${over}px 넘침`).toBeLessThanOrEqual(1)
+      expect(Math.abs(s.blur - hidden / 96)).toBeLessThan(0.02)
+      expect(s.top).toBe(0)
+      if (s.over <= 12) expect(s.bottom).toBeLessThanOrEqual(s.below)
+    }).toPass({ timeout: 5000 })
     // 끝까지 내리면 아래는 또렷하고 위가 흐려진다
     await body.evaluate((e) => (e.scrollTop = e.scrollHeight))
-    await expect.poll(async () => (await look()).bottom).toBeLessThan(0.5)
-    expect(Math.abs((await look()).top - Math.min(s.over, 40))).toBeLessThanOrEqual(1)
+    await expect(async () => {
+      const s = await look()
+      expect(s.bottom).toBeLessThan(0.5)
+      expect(Math.abs(s.top - Math.min(s.over, 40))).toBeLessThanOrEqual(1)
+    }).toPass({ timeout: 5000 })
     await body.evaluate((e) => (e.scrollTop = 0))
   }
 })
