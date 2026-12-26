@@ -56,7 +56,7 @@ const NEEDS_SOURCE = new Set([
 ])
 
 /** 출처를 밝혀야 하는 사실 항목 */
-const FACTS = ['where', 'address', 'hours', 'openHours', 'lastOrder', 'closedDates', 'holidayHours', 'price', 'seat', 'phone', 'location'] as const
+const FACTS = ['where', 'address', 'hours', 'openHours', 'lastOrder', 'closedDates', 'holidayHours', 'seat', 'phone', 'location'] as const
 
 /** 값은 있는데 재이용할 수 있는 출처가 없는 항목 */
 const unsourced = (p: Place) =>

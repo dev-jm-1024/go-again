@@ -1,6 +1,7 @@
 import { holidayNames } from '../holidays'
 import { useNow } from '../hooks/useNow'
 import { hoursSourceText } from '../hoursSource'
+import { toNaverMapHref } from '../naverMap'
 import { toSeoulTime } from '../openStatus'
 import { placeStatus } from '../placeStatus'
 import type { Place } from '../types'
@@ -9,6 +10,7 @@ import type { Place } from '../types'
 export function PlaceInfo({ place }: { place: Place }) {
   const now = toSeoulTime(useNow())
   const status = placeStatus(place, now)
+  const mapHref = toNaverMapHref(place.naverMapUrl)
   const holiday = holidayNames(now.date)?.[0]
   return (
     <>
@@ -46,10 +48,15 @@ export function PlaceInfo({ place }: { place: Place }) {
             </dd>
           </div>
         )}
-        {place.price && (
+        {/* 가격은 자주 바뀌어 적지 않는다. 최신 가격을 볼 수 있는 곳으로 안내한다 */}
+        {mapHref && (
           <div>
             <dt>가격</dt>
-            <dd>{place.price}</dd>
+            <dd>
+              <a href={mapHref} target="_blank" rel="noopener noreferrer">
+                네이버 지도에서 확인<span className="visually-hidden"> (새 창)</span>
+              </a>
+            </dd>
           </div>
         )}
         {place.seat && (

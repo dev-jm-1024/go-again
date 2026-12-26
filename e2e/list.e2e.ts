@@ -32,6 +32,10 @@ test('줄을 고르면 오른쪽 상세가 그 가게로 바뀌고, 링크가 �
   const map = page.locator('.detail a.map-button')
   await expect(map).toHaveAttribute('target', '_blank')
   await expect(map).toHaveAttribute('rel', /noopener/)
+  // 가격은 적지 않고 같은 네이버 지도 페이지로 안내한다
+  const price = page.locator('.detail .facts a', { hasText: '네이버 지도에서 확인' })
+  await expect(price).toHaveAttribute('href', (await map.getAttribute('href'))!)
+  await expect(price).toHaveAttribute('rel', /noopener/)
 })
 
 test('탭과 종류를 바꾸면 목록이 바뀐다', async ({ page }) => {

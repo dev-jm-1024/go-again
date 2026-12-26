@@ -3,7 +3,7 @@ import type { DataSource, Place } from '../types'
 // 장소를 추가하거나 고칠 때는 이 배열만 고친다. 목록 순서는 적은 순서와 상관없이 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순이다(listOrder.ts).
 // 공개 사이트이므로 집과의 거리처럼 사는 곳을 짐작할 수 있는 내용은 적지 않는다.
 // 조사·출처 규칙은 AGENTS.md에 있다. 가게마다 sources에 항목별 출처를 적는다. 영업시간의 확인 날짜와 출처는 상세 아래에 보인다(hoursSource.ts).
-// 규칙이 생기기 전에 등록한 가게의 주소·영업시간·전화번호·가격·자리·걷는 시간은 네이버 지도 등록 정보 기준이고, 재이용 가능 여부를 확인하지 못했다(reuse: 'unknown').
+// 규칙이 생기기 전에 등록한 가게의 주소·영업시간·전화번호·자리·걷는 시간은 네이버 지도 등록 정보 기준이고, 재이용 가능 여부를 확인하지 못했다(reuse: 'unknown').
 // 전화번호는 가게 대표번호(031 등)만 적는다. 네이버 안에서 쓰는 스마트콜(0507) 번호는 싣지 않는다. 010 번호는 개인 휴대폰일 수 있어 공개 사이트에 싣지 않는다.
 // 날짜가 정해진 임시휴무 공지는 금방 낡으므로 적지 않는다.
 // naverMapUrl: 네이버 지도 장소 페이지 주소(naver.me 또는 map.naver.com). 다른 주소면 버튼이 나오지 않는다.
@@ -13,7 +13,7 @@ import type { DataSource, Place } from '../types'
 // openHours: [일, 월, 화, 수, 목, 금, 토] 요일별 영업시간. "영업 중" 표시에 쓴다. 형식은 openStatus.ts 참고.
 // lastOrder: [일~토] 요일별 라스트오더. 확인된 곳만 적는다. 형식은 openStatus.ts 참고.
 // closedDates: 매년 같은 날 쉬는 날('MM-DD'). holidayHours: 공휴일 영업시간. 가게가 밝힌 곳만 적는다. 자세한 것은 types.ts.
-// memo·price·seat는 확인된 것만 적는다. 비어 있으면 화면에서 그 칸을 숨긴다.
+// memo·seat는 확인된 것만 적는다. 가격은 자주 바뀌어 적지 않고, 상세에서 네이버 지도로 안내한다. 비어 있으면 화면에서 그 칸을 숨긴다.
 // 위 규칙과 형식은 places.test.ts가 검사한다. 고친 뒤 pnpm test로 확인한다.
 
 /**
@@ -50,7 +50,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '쌀국수',
     where: '모란역 2번 출구 도보 7분',
-    price: '10,500~13,000원',
     seat: '벽면 긴 테이블',
     address: '경기 성남시 중원구 광명로42번길 12 1층 일부호',
     hours: '월~토 11:00 ~ 21:00 / 일 11:00 ~ 20:30 / 15:30 ~ 17:00 브레이크타임 / 월~토 20:30, 일 20:00 라스트오더',
@@ -59,7 +58,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1243825116',
     location: { lat: 37.4328067, lng: 127.1338913 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1243825116', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1243825116', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -72,14 +71,13 @@ export const places: Place[] = [
     kind: '식당',
     category: '설렁탕',
     where: '모란역 2번 출구 도보 7분',
-    price: '10,000원부터',
     address: '경기 성남시 중원구 광명로 44-1',
     hours: '매일 09:00 ~ 21:00 / 15:00 ~ 16:00 브레이크타임',
     openHours: ['09:00-15:00,16:00-21:00', '09:00-15:00,16:00-21:00', '09:00-15:00,16:00-21:00', '09:00-15:00,16:00-21:00', '09:00-15:00,16:00-21:00', '09:00-15:00,16:00-21:00', '09:00-15:00,16:00-21:00'],
     naverMapUrl: 'https://map.naver.com/p/entry/place/1978679820',
     location: { lat: 37.4336174, lng: 127.13413 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/1978679820', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1978679820', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -92,7 +90,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '한식',
     where: '모란역 2번 출구 도보 6분',
-    price: '10,000~12,500원',
     seat: '1인석',
     address: '경기 성남시 중원구 제일로35번길 29-1 1층',
     hours: '11:00 ~ 19:00 / 재료 소진 시 조기 마감',
@@ -100,7 +97,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2034765085',
     location: { lat: 37.4311403, lng: 127.1335268 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2034765085', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2034765085', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, fields: ['address', 'location'], note: '소울(으)로 등록' },
     ],
   },
@@ -113,7 +110,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '감자탕',
     where: '모란역 2번 출구 도보 2분',
-    price: '7,500~8,500원',
     address: '경기 성남시 중원구 광명로 10-1',
     hours: '24시간 영업 / 연중무휴',
     openHours: ['00:00-24:00', '00:00-24:00', '00:00-24:00', '00:00-24:00', '00:00-24:00', '00:00-24:00', '00:00-24:00'],
@@ -121,7 +117,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1157638196',
     location: { lat: 37.4328917, lng: 127.1304001 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/1157638196', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'phone', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1157638196', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -135,7 +131,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '솥밥',
     where: '모란역 2번 출구 도보 6분',
-    price: '9,900~13,900원',
     seat: '좌식, 단체석',
     address: '경기 성남시 중원구 제일로35번길 31 1층',
     hours: '월~금 11:00 ~ 21:00 / 평일 15:00 ~ 17:00 브레이크타임 / 평일 20:00 라스트오더 / 토·일 11:00 ~ 15:00, 14:00 라스트오더',
@@ -144,7 +139,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2096750809',
     location: { lat: 37.4311764, lng: 127.1334251 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2096750809', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2096750809', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, note: '상호는 데이터에 없어, 같은 도로명주소의 건물 좌표를 씀' },
     ],
   },
@@ -156,7 +151,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '카레',
     where: '모란역 4번 출구 도보 5분',
-    price: '8,500~14,000원',
     seat: '바 테이블',
     address: '경기 성남시 중원구 둔촌대로113번길 22-18 1층',
     hours: '화~일 11:30 ~ 20:00 / 14:30 ~ 17:00 브레이크타임 / 19:00 라스트오더 / 매주 월요일·1월 1일 휴무 / 재료 소진 시 조기 마감',
@@ -166,7 +160,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1766118294',
     location: { lat: 37.4312137, lng: 127.1322953 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'closedDates', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1766118294', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'closedDates', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1766118294', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -179,7 +173,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '국수',
     where: '모란역 3번 출구 도보 8분',
-    price: '9,000원',
     seat: '사각 테이블',
     address: '경기 성남시 중원구 제일로53번길 14 성지빌리지 103호',
     hours: '수~일 11:00 ~ 15:00 / 14:40 라스트오더 / 매주 월·화요일 휴무',
@@ -188,7 +181,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1489297011',
     location: { lat: 37.4316165, lng: 127.1346349 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1489297011', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1489297011', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -202,7 +195,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '국밥',
     where: '모란역 2번 출구 도보 3분',
-    price: '9,000~12,000원',
     seat: '1인석, 바 테이블, 단체석',
     address: '경기 성남시 중원구 광명로 18 1층',
     hours: '24시간 영업 / 매주 화요일 휴무',
@@ -210,7 +202,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1307776532',
     location: { lat: 37.4330981, lng: 127.1312027 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1307776532', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1307776532', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -226,7 +218,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '삼겹살',
     where: '모란역 4번 출구 도보 2분',
-    price: '1인 2만 원대',
     seat: '룸, 단체석',
     address: '경기 성남시 중원구 둔촌대로101번길 16-7 비전빌딩 1층',
     hours: '매일 12:00 ~ 23:00',
@@ -234,7 +225,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/38287163',
     location: { lat: 37.4313329, lng: 127.1304878 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/38287163', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/38287163', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -249,7 +240,6 @@ export const places: Place[] = [
     category: '부대찌개',
     where: '모란역 4번 출구 도보 3분',
     memo: '김치찌개가 괜찮아요.',
-    price: '1인 10,000원',
     address: '경기 성남시 중원구 둔촌대로113번길 18 1층 104호',
     hours: '일~금 11:00 ~ 20:00 / 15:00 ~ 17:00 브레이크타임 / 19:30 라스트오더 / 매주 토요일 휴무',
     openHours: ['11:00-15:00,17:00-20:00', '11:00-15:00,17:00-20:00', '11:00-15:00,17:00-20:00', '11:00-15:00,17:00-20:00', '11:00-15:00,17:00-20:00', '11:00-15:00,17:00-20:00', ''],
@@ -257,7 +247,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1057832199',
     location: { lat: 37.4308813, lng: 127.1314813 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/1057832199', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1057832199', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -291,7 +281,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '피자',
     where: '모란역 3번 출구 도보 7분',
-    price: '1인 1만 원대',
     seat: '바 테이블, 테라스, 단체석',
     address: '경기 성남시 중원구 제일로63번길 16 1층 3호',
     hours: '월·수~토 11:00 ~ 22:00 / 일 11:00 ~ 21:00 / 15:00 ~ 17:00 브레이크타임 / 월·수~토 21:30, 일 20:30 라스트오더 / 매주 화요일 휴무',
@@ -300,7 +289,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2046057734',
     location: { lat: 37.4323921, lng: 127.1340487 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2046057734', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2046057734', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -314,7 +303,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '등갈비',
     where: '모란역 2번 출구 도보 3분',
-    price: '1인 2만 원 안팎',
     seat: '좌식, 단체석',
     address: '경기 성남시 중원구 제일로35번길 52 1층',
     hours: '월~금 16:00 ~ 24:00 / 토·일 12:00 ~ 24:00 / 23:30 라스트오더',
@@ -323,7 +311,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/33305834',
     location: { lat: 37.4324579, lng: 127.1316422 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/33305834', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/33305834', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -337,7 +325,6 @@ export const places: Place[] = [
     category: '떡볶이',
     where: '모란역 12번 출구 도보 21분',
     memo: '강추.',
-    price: '1인 4,500원부터',
     seat: '4인 테이블',
     address: '경기 성남시 중원구 원터로106번길 2 1층',
     hours: '월~금 10:30 ~ 20:30 / 토·일 10:30 ~ 20:00',
@@ -346,7 +333,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/19437481',
     location: { lat: 37.4360762, lng: 127.1426428 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/19437481', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/19437481', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, note: 'WWW.떡볶이.COM(으)로 등록' },
       { ...CITY_LICENSE, note: 'WWW.떡볶이.COM(으)로 등록' },
     ],
@@ -360,7 +347,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '삼겹살',
     where: '모란역 2번 출구 도보 6분',
-    price: '1인 1만 원대',
     seat: '벤치 테이블',
     address: '경기 성남시 중원구 제일로73번길 16 1층 107~108호',
     hours: '매일 11:30 ~ 23:30',
@@ -369,7 +355,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1232141918',
     location: { lat: 37.4334288, lng: 127.1335873 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1232141918', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1232141918', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, note: '상호는 데이터에 없어, 같은 도로명주소의 건물 좌표를 씀' },
       CITY_LICENSE,
     ],
@@ -383,7 +369,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '부대찌개',
     where: '모란역 2번 출구 도보 7분',
-    price: '11,000~13,000원',
     seat: '1인석',
     address: '경기 성남시 중원구 광명로 50 유명빌딩',
     hours: '화~일 09:30 ~ 21:00 / 15:00 ~ 16:30 브레이크타임 / 20:00 라스트오더 / 매주 월요일 휴무',
@@ -393,7 +378,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/35572359',
     location: { lat: 37.4337789, lng: 127.1347291 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'phone', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/35572359', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'phone', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/35572359', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -407,7 +392,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '부대찌개',
     where: '태평역 6번 출구 도보 1분',
-    price: '1인 11,000원',
     address: '경기 성남시 수정구 수정로 53',
     hours: '수~월 10:00 ~ 22:00 / 평일 15:00 ~ 16:00 브레이크타임, 토·일·공휴일은 브레이크타임 없음 / 매주 화요일 휴무',
     openHours: ['10:00-22:00', '10:00-15:00,16:00-22:00', '', '10:00-15:00,16:00-22:00', '10:00-15:00,16:00-22:00', '10:00-15:00,16:00-22:00', '10:00-22:00'],
@@ -416,7 +400,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/20510353',
     location: { lat: 37.4397436, lng: 127.1265926 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'holidayHours', 'phone', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/20510353', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'holidayHours', 'phone', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/20510353', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -429,7 +413,6 @@ export const places: Place[] = [
     kind: '식당',
     category: '갈비',
     where: '태평역 6번 출구 도보 1분',
-    price: '1인분 13,000원부터',
     address: '경기 성남시 수정구 수정로57번길 6',
     hours: '월~토 17:00 ~ 22:00 / 매주 일요일 휴무',
     openHours: ['', '17:00-22:00', '17:00-22:00', '17:00-22:00', '17:00-22:00', '17:00-22:00', '17:00-22:00'],
@@ -437,7 +420,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/809371413',
     location: { lat: 37.4399414, lng: 127.1269772 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'phone', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/809371413', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'phone', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/809371413', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, note: '강산(으)로 등록' },
       { ...CITY_LICENSE, note: '강산(으)로 등록' },
     ],
@@ -451,7 +434,6 @@ export const places: Place[] = [
     category: '흑돼지',
     where: '모란역 4번 출구 도보 5분',
     memo: '제주 흑돼지 참숯구이 전문점이에요. 추가 반찬·물·커피는 셀프예요.',
-    price: '450~470g 45,000~48,000원',
     address: '경기 성남시 중원구 둔촌대로 106-1 1층 일부호',
     hours: '매일 16:00 ~ 22:00',
     openHours: ['16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00', '16:00-22:00'],
@@ -459,7 +441,7 @@ export const places: Place[] = [
     location: { lat: 37.4291342, lng: 127.130676 },
     sources: [
       { fields: ['name'], verifiedAt: '2026-12-24', method: 'visit', reuse: 'permitted' },
-      { fields: ['address', 'hours', 'openHours', 'price', 'memo', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1024431330', verifiedAt: '2026-12-24', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'memo', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1024431330', verifiedAt: '2026-12-24', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -474,7 +456,6 @@ export const places: Place[] = [
     kind: '카페',
     category: '커피',
     where: '모란역 3번 출구 도보 4분',
-    price: '음료 3,500~9,000원',
     address: '경기 성남시 중원구 둔촌대로113번길 22 1층',
     hours: '월 12:00 ~ 19:00 / 화~목·일 11:00 ~ 21:00 / 금·토 11:00 ~ 23:00 / 마감 15분 전 라스트오더',
     openHours: ['11:00-21:00', '12:00-19:00', '11:00-21:00', '11:00-21:00', '11:00-21:00', '11:00-23:00', '11:00-23:00'],
@@ -482,7 +463,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2016347268',
     location: { lat: 37.4311516, lng: 127.1314365 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/2016347268', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/2016347268', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       { ...SBIZ_LOCATION, fields: ['address', 'location'] },
     ],
   },
@@ -494,14 +475,13 @@ export const places: Place[] = [
     kind: '카페',
     category: '베이커리',
     where: '모란역 2번 출구 도보 11분',
-    price: '디저트 3,800~7,000원',
     seat: '바 테이블, 1인석',
     address: '경기 성남시 중원구 제일로 45 302호',
     hours: '수~월 11:00 ~ 20:00 / 매주 화요일 휴무',
     openHours: ['11:00-20:00', '11:00-20:00', '', '11:00-20:00', '11:00-20:00', '11:00-20:00', '11:00-20:00'],
     naverMapUrl: 'https://map.naver.com/p/entry/place/2080151758',
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2080151758', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2080151758', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
     ],
   },
   {
@@ -512,7 +492,6 @@ export const places: Place[] = [
     kind: '카페',
     category: '디저트',
     where: '모란역 5번 출구 도보 4분',
-    price: '음료 3,500~6,000원',
     seat: '창가 바 테이블',
     address: '경기 성남시 중원구 둔촌대로80번길 3-10 109호',
     hours: '월·수·목 08:30 ~ 19:00 / 금 08:30 ~ 21:00 / 토 09:30 ~ 21:00 / 일 09:30 ~ 19:00 / 화요일은 네이버 지도에서 확인',
@@ -520,7 +499,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/2025762464',
     location: { lat: 37.4292628, lng: 127.1284166 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2025762464', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/2025762464', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -533,7 +512,6 @@ export const places: Place[] = [
     kind: '카페',
     category: '커피',
     where: '모란역 5번 출구 도보 8분',
-    price: '커피 4,500~6,000원',
     seat: '창가 바 좌석, 테이블석, 단체석',
     address: '경기 성남시 중원구 둔촌대로64번길 4-7 1층',
     hours: '월·화·목~토 12:00 ~ 24:00 / 일 12:00 ~ 22:00 / 마감 30분 전 라스트오더 / 매주 수요일 휴무',
@@ -542,7 +520,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1074156354',
     location: { lat: 37.4287788, lng: 127.1260318 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1074156354', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1074156354', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       { ...CITY_LICENSE, note: '피어몬트커피(으)로 등록' },
     ],
@@ -555,7 +533,6 @@ export const places: Place[] = [
     kind: '카페',
     category: '커피',
     where: '모란역 4번 출구 도보 4분',
-    price: '음료 4,000~6,000원',
     seat: '바 테이블, 1인석, 단체석, 룸',
     address: '경기 성남시 중원구 둔촌대로101번길 6-10 1층',
     hours: '매일 09:00 ~ 23:00 / 22:30 라스트오더',
@@ -563,7 +540,7 @@ export const places: Place[] = [
     lastOrder: ['22:30', '22:30', '22:30', '22:30', '22:30', '22:30', '22:30'],
     naverMapUrl: 'https://map.naver.com/p/entry/place/1229048406',
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1229048406', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'lastOrder', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1229048406', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
     ],
   },
   {
@@ -574,7 +551,6 @@ export const places: Place[] = [
     kind: '카페',
     category: '디저트',
     where: '모란역 4번 출구 도보 6분',
-    price: '음료 3,500~6,000원',
     address: '경기 성남시 중원구 둔촌대로151번길 31 1층',
     hours: '목~화 11:00 ~ 19:00 / 매주 수요일 휴무, 수요일이 공휴일이면 정상 영업',
     openHours: ['11:00-19:00', '11:00-19:00', '11:00-19:00', '', '11:00-19:00', '11:00-19:00', '11:00-19:00'],
@@ -582,7 +558,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1626347938',
     location: { lat: 37.429601, lng: 127.1322473 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'holidayHours', 'where', 'price'], sourceUrl: 'https://map.naver.com/p/entry/place/1626347938', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'holidayHours', 'where'], sourceUrl: 'https://map.naver.com/p/entry/place/1626347938', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -596,7 +572,6 @@ export const places: Place[] = [
     kind: '카페',
     category: '디저트',
     where: '모란역 2번 출구 도보 16분',
-    price: '크로플 3,500~7,000원',
     seat: '작은 테이블',
     address: '경기 성남시 중원구 둔촌대로 181 2층',
     hours: '매일 11:00 ~ 다음 날 01:00',
@@ -604,7 +579,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1109133722',
     location: { lat: 37.4298364, lng: 127.1390381 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1109133722', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1109133722', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],
@@ -617,7 +592,6 @@ export const places: Place[] = [
     kind: '카페',
     category: '커피',
     where: '모란역 5번 출구 도보 8분',
-    price: '커피 4,500~6,000원',
     seat: '원형 테이블, 테라스, 단체석',
     address: '경기 성남시 중원구 둔촌대로64번길 4-3 1층',
     hours: '월~금 08:00 ~ 22:00 / 토·일 09:00 ~ 22:00',
@@ -625,7 +599,7 @@ export const places: Place[] = [
     naverMapUrl: 'https://map.naver.com/p/entry/place/1722189387',
     location: { lat: 37.4290942, lng: 127.1259985 },
     sources: [
-      { fields: ['address', 'hours', 'openHours', 'where', 'price', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1722189387', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
+      { fields: ['address', 'hours', 'openHours', 'where', 'seat'], sourceUrl: 'https://map.naver.com/p/entry/place/1722189387', verifiedAt: '2026-12-11', method: 'manual', reuse: 'unknown' },
       SBIZ_LOCATION,
       CITY_LICENSE,
     ],

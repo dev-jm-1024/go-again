@@ -40,8 +40,6 @@ export interface Place {
   where: string
   /** 왜 좋았는지 한두 문장. 없으면 화면에서 숨긴다. */
   memo?: string
-  /** 예: '1만 원 안팎'. 없으면 화면에서 숨긴다. */
-  price?: string
   /** 예: '바 좌석', '4인 테이블'. 없으면 화면에서 숨긴다. */
   seat?: string
   /** 도로명 주소 */
