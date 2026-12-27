@@ -2,16 +2,21 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { inTab } from '../audience'
+import { CheckIcon } from '../components/CheckIcon'
 import { KindFilter, type KindFilterValue } from '../components/KindFilter'
 import { PlaceDetail } from '../components/PlaceDetail'
-import { PlaceListItem } from '../components/PlaceListItem'
+import { ListGroupTitle } from '../components/ListGroupTitle'
+import { PlaceListItem, type SwipeAction } from '../components/PlaceListItem'
 import { PlaceSheet } from '../components/PlaceSheet'
 import { RegionSheet } from '../components/RegionSheet'
 import { ScrollTopButton } from '../components/ScrollTopButton'
 import { SearchBar } from '../components/SearchBar'
+import { StarIcon } from '../components/StarIcon'
 import { TimeFilter } from '../components/TimeFilter'
 import { TimeSheet } from '../components/TimeSheet'
+import { UndoToast } from '../components/UndoToast'
 import { places } from '../data/places'
+import { addFavorites, FAVORITES_PARAM, removeFavorites, useFavorites } from '../favorites'
 import { sortForList } from '../listOrder'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
@@ -23,12 +28,19 @@ import { linkedPlace, PLACE_PARAM } from '../share'
 import { groupByStation, HOME_STATION } from '../station'
 import { useListState } from '../listState'
 import { hintSeen, markHintSeen, ROW_SWIPE_HINT, takeSwipeHint } from '../swipeHint'
-import { AUDIENCES, type Audience, type Place } from '../types'
+import { AUDIENCES, KINDS, type Audience, type Place } from '../types'
 import { countVisitable, groupByVisit, isPast, visitFit, visitLabel, type Visit, type When } from '../visitTime'
 import type { RecommendLocationState } from './RecommendPage'
 
-/** 목록에서 연 검색인지. 그러면 닫을 때 뒤로 간다. */
-interface SearchLocationState {
+/** 목록 위에 여는 화면. 탭·종류와 상관없이 전체에서 찾고, 닫으면 보던 목록으로 돌아간다. */
+type View = 'list' | 'search' | 'favorites'
+
+const VIEW_PARAM = { search: SEARCH_PARAM, favorites: FAVORITES_PARAM }
+
+const viewOf = (params: URLSearchParams): View => (params.has(SEARCH_PARAM) ? 'search' : params.has(FAVORITES_PARAM) ? 'favorites' : 'list')
+
+/** 목록에서 연 검색·즐겨찾기인지. 그러면 닫을 때 뒤로 간다. */
+interface ViewLocationState {
   fromList: true
 }
 
@@ -85,16 +97,32 @@ export function HomePage() {
   const [sheetDir, setSheetDir] = useState<'next' | 'prev' | null>(null)
   const [sheetHint, setSheetHint] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
-  // 오른쪽으로 밀어 길찾기 칸이 열린 줄(한 번에 하나)
-  const [swipedId, setSwipedId] = useState<string | null>(null)
+  // 밀어서 길찾기나 제거 칸이 열린 줄(한 번에 하나)
+  const [swiped, setSwiped] = useState<{ id: string; action: SwipeAction } | null>(null)
   // 처음 한 번: 길찾기를 쓸 수 있는(좌표가 있는) 첫 줄이 살짝 밀렸다 돌아와 길찾기 칸이 있음을 보여 준다(휴대폰에서만 실제로 움직인다)
   const [rowHint, setRowHint] = useState(() => !hintSeen(ROW_SWIPE_HINT))
 
-  // 상호명 검색. 탭·종류와 상관없이 전체에서 찾고, 닫으면 보던 탭·종류로 돌아간다.
-  // 뒤로 가기로 닫히게 주소(?search)를 따르되, 열 때는 주소보다 먼저 켠다(openSearch).
-  const searchInUrl = params.has(SEARCH_PARAM)
-  const [prevSearchInUrl, setPrevSearchInUrl] = useState(searchInUrl)
-  const [searching, setSearching] = useState(searchInUrl)
+  // 상호명 검색과 즐겨찾기. 뒤로 가기로 닫히게 주소(?search, ?favorites)를 따르되, 열 때는 주소보다 먼저 켠다(openView).
+  const viewInUrl = viewOf(params)
+  const [prevViewInUrl, setPrevViewInUrl] = useState(viewInUrl)
+  const [view, setView] = useState(viewInUrl)
+  const searching = view === 'search'
+  const favorites = useFavorites()
+  // 즐겨찾기 화면에 그려 둔 줄. 별을 끄면 접히는 동안 남아 있다가 빠진다(leaving).
+  const [favoriteRows, setFavoriteRows] = useState(favorites)
+  // 화면을 연 뒤에 들어온 줄(되돌리기 등). 자리를 펴며 나타난다.
+  const [enteredRows, setEnteredRows] = useState<string[]>([])
+  const newRows = view === 'favorites' ? favorites.filter((id) => !favoriteRows.includes(id)) : []
+  if (newRows.length > 0) {
+    setFavoriteRows([...favoriteRows, ...newRows])
+    setEnteredRows([...new Set([...enteredRows, ...newRows])])
+  }
+  // 즐겨찾기 화면의 오른쪽 카드. 별을 꺼서 목록에서 빠져도 다른 가게를 고를 때까지 그대로 두어, 별을 다시 눌러 되돌릴 수 있게 한다.
+  const [favoriteCardId, setFavoriteCardId] = useState<string | null>(null)
+  // 즐겨찾기 편집: 여러 곳을 골라 한 번에 해제한다. null이면 편집 중이 아니다.
+  const [picked, setPicked] = useState<string[] | null>(null)
+  // 방금 편집이나 밀기로 뺀 곳. 되돌리기에 쓴다.
+  const [removed, setRemoved] = useState<string[] | null>(null)
   const [query, setQuery] = useState('')
   // 언제 갈지. 고르면 결과를 그 시간에 갈 수 있는 정도로 묶는다(visitTime.ts).
   const [when, setWhen] = useState<When | null>(null)
@@ -105,26 +133,38 @@ export function HomePage() {
   const timeFilter = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const searchButton = useRef<HTMLButtonElement>(null)
-  if (searchInUrl !== prevSearchInUrl) {
-    setPrevSearchInUrl(searchInUrl)
-    setSearching(searchInUrl)
-    if (!searchInUrl) {
+  const favoritesButton = useRef<HTMLButtonElement>(null)
+  if (viewInUrl !== prevViewInUrl) {
+    setPrevViewInUrl(viewInUrl)
+    setView(viewInUrl)
+    setFavoriteRows(favorites)
+    setEnteredRows([])
+    setFavoriteCardId(null)
+    setPicked(null)
+    setRemoved(null)
+    // 제거 칸은 즐겨찾기에만 있다. 연 채로 뒤로 가면 목록의 줄이 빈자리를 두고 밀려 있게 된다.
+    setSwiped(null)
+    if (viewInUrl !== 'search') {
       setQuery('')
       setWhen(null)
       setTimeOpen(false)
     }
-    // 뒤로·앞으로 가기로 목록과 검색을 오가면 열려 있던 시트를 닫는다(시트의 순서는 이전 화면의 것이다)
+    // 뒤로·앞으로 가기로 목록과 검색·즐겨찾기를 오가면 열려 있던 시트를 닫는다(시트의 순서는 이전 화면의 것이다)
     setSheetOpen(false)
     setFrozenOrder(null)
   }
 
-  // 검색을 닫으면 초점을 검색 버튼으로 돌려준다
-  const wasSearching = useRef(searching)
+  // 즐겨찾기를 열면 누른 버튼이 사라지므로 초점을 제목으로 옮기고(검색은 openView가 검색창에 둔다),
+  // 검색·즐겨찾기를 닫으면 열었던 버튼으로 돌려준다
+  const prevView = useRef(view)
   useEffect(() => {
-    const closed = wasSearching.current && !searching
-    wasSearching.current = searching
-    if (!closed) return
-    const focusButton = () => searchButton.current?.focus({ preventScroll: true })
+    const closed = prevView.current
+    if (closed === view) return
+    prevView.current = view
+    if (view === 'favorites') document.getElementById('page-title')?.focus({ preventScroll: true })
+    if (view !== 'list') return
+    const button = closed === 'search' ? searchButton : favoritesButton
+    const focusButton = () => button.current?.focus({ preventScroll: true })
     // 시트를 연 채 뒤로 갔으면 시트가 다 닫힌 뒤에 옮긴다. 그 전에는 시트 밖에 초점을 줄 수 없다.
     const sheet = document.querySelector('dialog[open]')
     if (!sheet) {
@@ -137,7 +177,7 @@ export function HomePage() {
     }
     sheet.addEventListener('close', onClose, { once: true })
     return () => sheet.removeEventListener('close', onClose)
-  }, [searching])
+  }, [view])
 
   // 공유 링크의 ?place=는 읽은 뒤 주소에서 지운다(뒤로 가기·새로고침 때 다시 열리지 않게)
   useEffect(() => {
@@ -151,10 +191,10 @@ export function HomePage() {
     )
   }, [params, setParams])
 
-  // 길찾기 칸이 열린 채로 스크롤하거나 다른 곳을 누르면 닫는다
+  // 길찾기·제거 칸이 열린 채로 스크롤하거나 다른 곳을 누르면 닫는다
   useEffect(() => {
-    if (!swipedId) return
-    const close = () => setSwipedId(null)
+    if (!swiped) return
+    const close = () => setSwiped(null)
     const onDown = (e: PointerEvent) => {
       if (!(e.target as Element).closest?.('[data-swiped]')) close()
     }
@@ -164,10 +204,19 @@ export function HomePage() {
       window.removeEventListener('scroll', close)
       document.removeEventListener('pointerdown', onDown, { capture: true })
     }
-  }, [swipedId])
+  }, [swiped])
 
   // 지금 주문할 수 있는 곳을 위로, 각각 이름 가나다순(listOrder.ts)
-  const found = searching ? searchByName(places, query) : filterFor(tab, kind)
+  const found =
+    view === 'search'
+      ? searchByName(places, query)
+      : view === 'favorites'
+        ? places.filter((p) => favoriteRows.includes(p.id))
+        : filterFor(tab, kind)
+  // 저장된 id 중에는 없어진 가게도 있을 수 있어, 그려진 줄(found)에서만 찾는다. 없는 줄은 접히기가 끝나지 않는다.
+  // 별을 꺼서 접히는 중인 줄. 시트가 열려 있는 동안에는(frozenOrder) 두었다가 닫힌 뒤에 접는다.
+  const leaving = view === 'favorites' ? found.map((p) => p.id).filter((id) => !favorites.includes(id) && !frozenOrder?.includes(id)) : []
+  const staying = (list: Place[]) => list.filter((p) => !leaving.includes(p.id))
   const sorted = sortForList(found, now)
   const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
   // 다른 역 가게는 역별로 묶어 아래에 둔다. 상세의 이전·다음도 이 순서를 따른다.
@@ -178,22 +227,34 @@ export function HomePage() {
   const visitable = byTime ? countVisitable(found, when!, now) : 0
   // 이름으로 찾았으면 못 가는 곳도 보여 준다(숨기면 없는 가게로 보인다). 시간만 골랐으면 접어 둔다.
   const foldable = closedCount > 0 && visitable > 0 && !query.trim()
+  // 즐겨찾기는 식당과 카페로 묶는다. 둘 중 하나만 있으면 제목을 보이지 않는다.
+  const kindsOf = (list: Place[]) => KINDS.filter((k) => list.some((p) => p.kind === k))
   const groups = byTime
     ? byTime
         .filter((g) => g.fit !== 'none' || !foldable || showClosed)
         .map((g) => ({ key: g.fit as string, title: g.title, hideTitle: false, places: g.places }))
+    : view === 'favorites'
+      ? kindsOf(filtered).map((k, _, all) => ({ key: k as string, title: k as string, hideTitle: all.length < 2, places: filtered.filter((p) => p.kind === k) }))
     : // 기준 역 묶음은 제목을 보이지 않게 두고, 화면 낭독기의 제목 목록에는 넣는다. 다른 역은 맨 위에 와도(검색) 보인다
       stations.map((g) => ({ key: g.station, title: `${g.station} 근처`, hideTitle: g.station === HOME_STATION, places: g.places }))
-  const visible = groups.flatMap((g) => g.places)
+  /** 한 종류만 남게 되면 제목도 줄과 함께 접는다 */
+  const titlesLeaving = view === 'favorites' && kindsOf(staying(filtered)).length < 2
+  const visible = staying(groups.flatMap((g) => g.places))
+  /** 접히는 중인 줄까지 다 사라졌을 때 비었다고 알린다 */
+  const nothingDrawn = visible.length === 0 && leaving.length === 0
   const hintId = visible.find((p) => p.location)?.id
   // 고른 장소가 필터로 사라졌으면 넓은 화면의 카드는 첫 장소를 보여 준다.
   // 시간이 흘러 고른 가게가 접어 둔 "못 가는 곳"으로 넘어가도 카드는 그대로 둔다(그래서 visible이 아니라 found에서 찾는다).
-  const detail = found.find((p) => p.id === selectedId) ?? visible[0]
+  const detail =
+    staying(found).find((p) => p.id === selectedId) ??
+    (view === 'favorites' ? places.find((p) => p.id === favoriteCardId) : undefined) ??
+    visible[0]
+  if (view === 'favorites' && detail && detail.id !== favoriteCardId) setFavoriteCardId(detail.id)
 
   const pickTab = (next: Audience) => {
     if (next === tab) return
     const dir = AUDIENCES.findIndex((a) => a.id === next) > AUDIENCES.findIndex((a) => a.id === tab) ? 'forward' : 'back'
-    setSwipedId(null)
+    setSwiped(null)
     transition(() => {
       setTab(next)
       setSelectedId(null)
@@ -202,35 +263,44 @@ export function HomePage() {
 
   const pickKind = (next: KindFilterValue) => {
     if (next === kind) return
-    setSwipedId(null)
+    setSwiped(null)
     transition(() => setKind(next))
   }
 
-  const openSearch = () => {
-    setSwipedId(null)
+  const openView = (next: 'search' | 'favorites') => {
+    setSwiped(null)
     // iOS는 누른 순간에 바로 초점을 줘야 자판을 띄운다. 주소가 바뀌기를 기다리지 않고 검색창을 먼저 그린다.
-    flushSync(() => setSearching(true))
-    searchInput.current?.focus()
-    // flushSync: 주소도 바로 반영한다. 늦게 반영되면 그 사이에 닫았을 때 주소가 바뀐 것을 몰라 검색 화면에 갇힌다.
-    setParams({ [SEARCH_PARAM]: '1' }, { state: { fromList: true } satisfies SearchLocationState, flushSync: true })
+    flushSync(() => {
+      setView(next)
+      setFavoriteRows(favorites)
+      setEnteredRows([])
+      setFavoriteCardId(null)
+    })
+    if (next === 'search') searchInput.current?.focus()
+    // flushSync: 주소도 바로 반영한다. 늦게 반영되면 그 사이에 닫았을 때 주소가 바뀐 것을 몰라 연 화면에 갇힌다.
+    setParams({ [VIEW_PARAM[next]]: '1' }, { state: { fromList: true } satisfies ViewLocationState, flushSync: true })
   }
 
-  // 앱 안에서 열었으면 이전 기록(목록)으로, 검색 주소로 바로 들어왔으면 목록으로 바꾼다
-  const closeSearch = () => {
-    setSwipedId(null)
+  // 앱 안에서 열었으면 이전 기록(목록)으로, 검색·즐겨찾기 주소로 바로 들어왔으면 목록으로 바꾼다
+  const closeView = () => {
+    setSwiped(null)
     // 주소가 바뀌기를 기다리지 않고 바로 닫는다. 닫기 버튼이 곧장 사라져, 빠르게 두 번 눌러도 뒤로 가기는 한 번만 된다.
     flushSync(() => {
-      setSearching(false)
+      setView('list')
+      // 되돌린 줄이 목록에서 또 펴지지 않게 한다
+      setEnteredRows([])
+      setPicked(null)
+      setRemoved(null)
       setQuery('')
       setWhen(null)
     })
-    if ((location.state as SearchLocationState | null)?.fromList) navigate(-1)
+    if ((location.state as ViewLocationState | null)?.fromList) navigate(-1)
     else setParams({}, { replace: true })
   }
 
   /** 검색 조건이 바뀌었을 때: 넓은 화면의 카드는 새 결과의 맨 위 가게를 보여 준다 */
   const resetResults = () => {
-    setSwipedId(null)
+    setSwiped(null)
     setSelectedId(null)
     setShowClosed(false)
   }
@@ -247,7 +317,7 @@ export function HomePage() {
   }
 
   const openTimeSheet = () => {
-    setSwipedId(null)
+    setSwiped(null)
     placeTimeSheet()
     setTimeOpen(true)
   }
@@ -263,7 +333,37 @@ export function HomePage() {
     return () => window.removeEventListener('resize', placeTimeSheet)
   }, [timeOpen])
 
+  // 고른 뒤에 다른 곳(카드의 별, 다른 탭)에서 해제한 가게는 뺀다
+  const pickedIds = view === 'favorites' && visible.length > 0 ? (picked?.filter((id) => visible.some((p) => p.id === id)) ?? null) : null
+  const allPicked = pickedIds?.length === visible.length
+
+  const startEditing = () => {
+    setSwiped(null)
+    setRemoved(null)
+    setPicked([])
+  }
+
+  /** 누른 버튼이 사라지므로 초점을 제목으로 옮긴다 */
+  const focusTitle = () => document.getElementById('page-title')?.focus({ preventScroll: true })
+
+  const removeRows = (ids: string[]) => {
+    removeFavorites(ids)
+    setRemoved(ids)
+    setPicked(null)
+    focusTitle()
+  }
+
+  const undoRemove = () => {
+    if (removed) addFavorites(removed)
+    setRemoved(null)
+    focusTitle()
+  }
+
   const select = (id: string) => {
+    if (pickedIds) {
+      setPicked(pickedIds.includes(id) ? pickedIds.filter((p) => p !== id) : [...pickedIds, id])
+      return
+    }
     if (narrow) {
       setSheetId(id)
       setSheetWhen(when)
@@ -283,7 +383,7 @@ export function HomePage() {
 
   // 추천 채팅으로 바로 간다. 탭은 주소로, 보고 있던 종류는 첫 질문에 표시만 하도록 state로 넘긴다.
   const openRecommend = () => {
-    setSwipedId(null)
+    setSwiped(null)
     navigate(`/recommend?${new URLSearchParams({ tab })}`, {
       state: { listKind: kind === '전체' ? undefined : kind } satisfies RecommendLocationState,
     })
@@ -310,26 +410,41 @@ export function HomePage() {
 
   const renderGroup = (g: (typeof groups)[number]) => (
     <Fragment key={g.key}>
-    <h2 className={g.hideTitle ? 'visually-hidden' : 'list-group'}>
-      {g.title} <span className="list-group-count">{g.places.length}곳</span>
-    </h2>
+    {g.hideTitle ? (
+      <h2 className="visually-hidden">
+        {g.title} {staying(g.places).length}곳
+      </h2>
+    ) : (
+      <ListGroupTitle title={g.title} count={staying(g.places).length} leaving={titlesLeaving} entering={enteredRows.length > 0} />
+    )}
     <ul className="list">
       {g.places.map((place) => (
         <PlaceListItem
           key={place.id}
           place={place}
           fullName={searching}
+          favorite={favorites.includes(place.id)}
+          checked={pickedIds?.includes(place.id)}
+          showStation={!!byTime || view === 'favorites'}
           visit={byTime && when ? visitFit(place, when, now) : undefined}
           selected={place.id === detail?.id}
           opensSheet={narrow}
           onSelect={() => select(place.id)}
           now={now}
-          swiped={swipedId === place.id}
-          onSwipedChange={(open) => setSwipedId(open ? place.id : null)}
+          swiped={swiped?.id === place.id ? swiped.action : null}
+          onSwipedChange={(action) => setSwiped(action && { id: place.id, action })}
+          onRemove={view === 'favorites' ? () => removeRows([place.id]) : undefined}
           peek={rowHint && place.id === hintId}
           onPeekEnd={() => {
             markHintSeen(ROW_SWIPE_HINT)
             setRowHint(false)
+          }}
+          leaving={leaving.includes(place.id)}
+          entering={enteredRows.includes(place.id)}
+          onLeft={() => {
+            setFavoriteRows((rows) => rows.filter((id) => id !== place.id))
+            // "제거"를 눌러 빠진 줄은 밀린 채로 접히므로 다 접힌 뒤에 치운다
+            setSwiped((cur) => (cur?.id === place.id ? null : cur))
           }}
         />
       ))}
@@ -342,11 +457,30 @@ export function HomePage() {
       <header className="topbar">
         <div className="topbar-inner">
           {searching ? (
-            <SearchBar inputRef={searchInput} value={query} onChange={changeQuery} onClose={closeSearch} />
+            <SearchBar inputRef={searchInput} value={query} onChange={changeQuery} onClose={closeView} />
+          ) : view === 'favorites' ? (
+            <>
+              <button type="button" className="back-button" aria-label="즐겨찾기 닫기" onClick={closeView}>
+                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <h1 id="page-title" className="topbar-title" tabIndex={-1}>
+                즐겨찾기
+              </h1>
+              {visible.length > 0 && (
+                <button type="button" className="region-button" onClick={pickedIds ? () => setPicked(null) : startEditing}>
+                  {pickedIds ? '취소' : '편집'}
+                </button>
+              )}
+            </>
           ) : (
             <>
               <span className="brand">모란 맛집</span>
-              <button ref={searchButton} type="button" className="search-button" aria-label="가게 검색" onClick={openSearch}>
+              <button ref={favoritesButton} type="button" className="topbar-button" aria-label="즐겨찾기 보기" onClick={() => openView('favorites')}>
+                <StarIcon size={23} />
+              </button>
+              <button ref={searchButton} type="button" className="topbar-button" aria-label="가게 검색" onClick={() => openView('search')}>
                 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
                   <path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -361,11 +495,12 @@ export function HomePage() {
       </header>
 
       <main className="main">
-        {searching ? (
+        {searching && (
           <h1 id="page-title" className="visually-hidden" tabIndex={-1}>
             가게 검색
           </h1>
-        ) : (
+        )}
+        {view === 'list' && (
         <div className="hero">
           <div className="hero-text">
           <h1 id="page-title" className="title" tabIndex={-1}>
@@ -386,9 +521,9 @@ export function HomePage() {
         </div>
         )}
 
-        <div className="layout" data-searching={searching || undefined}>
+        <div className="layout" data-view={view}>
           <section className="list-area" aria-label="장소 목록">
-            {!searching && (
+            {view === 'list' && (
               <>
             <div className="segment" role="group" aria-label="누구와 갈지" data-active={tab}>
               <span className="segment-thumb" aria-hidden="true" />
@@ -413,24 +548,42 @@ export function HomePage() {
 
             <div className="results">
               {/* 시간으로 묶었으면 묶음마다 개수가 있으므로, 전체 개수는 화면 낭독기에만 알린다 */}
-              <div className={byTime ? 'visually-hidden' : 'results-head'}>
+              {/* 즐겨찾기가 비었으면 "0곳" 대신 아래 안내가 알려 준다 */}
+              <div className={byTime || (view === 'favorites' && nothingDrawn) ? 'visually-hidden' : 'results-head'}>
                 <p className="count" aria-live="polite">
-                  {byTime
+                  {pickedIds
+                    ? pickedIds.length > 0
+                      ? `${pickedIds.length}곳 골랐어요`
+                      : '해제할 곳을 골라 주세요'
+                    : byTime
                     ? `갈 수 있는 곳 ${visitable}곳`
                     : `${searching && query.trim() ? '검색 결과' : '모두'} ${visible.length}곳`}
                   {/* 아래에 따로 묶인 다른 역 가게도 센다는 것을 적어 둔다 */}
                   {!byTime &&
+                    view !== 'favorites' &&
                     stations.length > 1 &&
                     ` (${stations
                       .filter((g) => g.station !== HOME_STATION)
-                      .map((g) => `${g.station} ${g.places.length}곳`)
+                      .map((g) => `${g.station} ${staying(g.places).length}곳`)
                       .join(', ')} 포함)`}
                 </p>
+                {pickedIds && (
+                  <button
+                    type="button"
+                    className="pick-all"
+                    role="checkbox"
+                    aria-checked={allPicked ? true : pickedIds.length > 0 ? 'mixed' : false}
+                    onClick={() => setPicked(allPicked ? [] : visible.map((p) => p.id))}
+                  >
+                    <CheckIcon checked={allPicked} />
+                    전체 선택
+                  </button>
+                )}
               </div>
 
             {searching && when && when !== 'now' && isPast(when, now) ? (
               <p className="empty">이미 지난 시간이에요. 시간을 다시 골라 주세요.</p>
-            ) : visible.length > 0 ? (
+            ) : !nothingDrawn ? (
               <>
                 {groups.filter((g) => !(foldable && g.key === 'none')).map(renderGroup)}
                 {/* 시간만 골랐을 때 못 가는 곳을 펼치고 접는다 */}
@@ -440,7 +593,15 @@ export function HomePage() {
                   </button>
                 )}
                 {foldable && groups.filter((g) => g.key === 'none').map(renderGroup)}
+                {view === 'favorites' && <p className="favorites-note">즐겨찾기는 이 브라우저에만 저장돼요.</p>}
               </>
+            ) : view === 'favorites' ? (
+              <div className="favorites-empty">
+                <StarIcon size={40} />
+                <p className="favorites-empty-title">아직 즐겨찾기한 곳이 없어요</p>
+                <p>가게 상세에서 별을 누르면 여기에 모여요.</p>
+                <p className="favorites-empty-note">이 브라우저에만 저장돼요.</p>
+              </div>
             ) : (
               <p className="empty">
                 {searching ? (
@@ -455,13 +616,22 @@ export function HomePage() {
               </p>
             )}
             </div>
+            {pickedIds && (
+              <div className="pick-bar">
+                <button type="button" disabled={pickedIds.length === 0} onClick={() => removeRows(pickedIds)}>
+                  {pickedIds.length > 0 ? `${pickedIds.length}곳 해제` : '해제'}
+                </button>
+              </div>
+            )}
           </section>
 
           {!narrow && detail && <PlaceDetail place={detail} visit={visitInfo(detail, when)} />}
         </div>
       </main>
 
-      <ScrollTopButton focusTargetId="page-title" />
+      {/* 아래에 해제 버튼이나 되돌리기가 있으면 겹치므로 숨긴다 */}
+      {!pickedIds && !removed && <ScrollTopButton focusTargetId="page-title" />}
+      <UndoToast removed={removed} onUndo={undoRemove} onHide={() => setRemoved(null)} />
 
       <RegionSheet open={regionOpen} onClose={() => setRegionOpen(false)} />
 
@@ -486,8 +656,15 @@ export function HomePage() {
         open={narrow && sheetOpen}
         onClose={() => {
           setSheetOpen(false)
-          setFrozenOrder(null)
           setSheetHint(false)
+        }}
+        onClosed={(dialog) => {
+          // 시트에서 별을 끈 가게는 이때부터 접힌다. 다 내려간 뒤라 사라지는 것이 보인다.
+          flushSync(() => setFrozenOrder(null))
+          // 시트를 연 줄이 빠지면 돌아간 초점을 잃으므로 제목으로 옮긴다
+          if (view === 'favorites' && (focusLost(dialog) || document.activeElement?.closest('[inert]'))) {
+            document.getElementById('page-title')?.focus({ preventScroll: true })
+          }
         }}
         position={sheetPosition}
         hint={sheetHint}
