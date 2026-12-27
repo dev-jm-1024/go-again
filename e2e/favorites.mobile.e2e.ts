@@ -103,6 +103,19 @@ test('왼쪽으로 밀면 "제거"가 나오고, 누르면 빠지고 되돌릴 �
   await expect(swiped).toHaveCount(0)
 })
 
+test('제거 칸을 연 채 뒤로 가도 목록의 줄은 제자리에 있다', async ({ page }) => {
+  await page.evaluate((k) => localStorage.setItem(k, '["hetssal"]'), FAVORITES_KEY)
+  await page.reload()
+  await page.getByRole('button', { name: '즐겨찾기 보기' }).tap()
+  await expect(page.locator('.list li')).toHaveCount(1)
+  await swipeIn(page, page.locator('.list li').first(), 0.8, 0.4)
+  await expect(page.locator('[data-swiped="remove"]')).toHaveCount(1)
+  await page.goBack()
+  await expect(page.getByRole('group', { name: '종류' })).toBeVisible()
+  await expect(row(page, '햇쌀')).toBeVisible()
+  await expect(page.locator('[data-swiped]')).toHaveCount(0)
+})
+
 test('목록에서는 왼쪽으로 밀어도 아무것도 열리지 않는다', async ({ page }) => {
   await swipeIn(page, page.locator('.list li').first(), 0.8, 0.3)
   await expect(page.locator('[data-swiped]')).toHaveCount(0)

@@ -30,6 +30,8 @@ function load(): string[] {
 }
 
 let favorites = load()
+/** 저장에 실패한 뒤로는 저장소가 화면보다 옛날 것이므로 다시 읽지 않는다 */
+let saveFailed = false
 const listeners = new Set<() => void>()
 
 function update(next: string[]) {
@@ -37,21 +39,37 @@ function update(next: string[]) {
   for (const notify of listeners) notify()
 }
 
+/** 저장소를 다시 읽는다. 듣지 않는 동안(추천 화면, 뒤로 가기로 되살아난 페이지) 다른 탭이 바꾼 것을 놓치지 않게 한다. */
+function refresh() {
+  if (saveFailed) return
+  const stored = load()
+  if (stored.join() !== favorites.join()) update(stored)
+}
+
 /** 저장이 막혀 있어도 화면을 새로 열기 전까지는 기억한다 */
 function save(next: string[]) {
   update(next)
   try {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites))
+    saveFailed = false
   } catch {
     // 사생활 보호 모드 등에서 저장이 막히면 무시한다
+    saveFailed = true
   }
 }
 
-export const addFavorites = (ids: string[]) => save([...new Set([...favorites, ...ids])])
+/** 넣고 뺄 때는 늘 저장소의 지금 값에서 시작한다. 다른 탭이 저장한 것을 옛 목록으로 덮어쓰지 않게 한다. */
+export function addFavorites(ids: string[]) {
+  refresh()
+  save([...new Set([...favorites, ...ids])])
+}
 
-export const removeFavorites = (ids: string[]) => save(favorites.filter((f) => !ids.includes(f)))
+export function removeFavorites(ids: string[]) {
+  refresh()
+  save(favorites.filter((f) => !ids.includes(f)))
+}
 
-/** 없으면 넣고 있으면 뺀다 */
+/** 없으면 넣고 있으면 뺀다. 넣을지 뺄지는 화면에 보이던 별을 따른다. */
 export const toggleFavorite = (id: string) => (favorites.includes(id) ? removeFavorites([id]) : addFavorites([id]))
 
 export const getFavorites = () => favorites
@@ -61,12 +79,23 @@ const onStorage = (e: StorageEvent) => {
   if (e.key === FAVORITES_KEY || e.key === null) update(load())
 }
 
+/** 뒤로 가기로 되살아난 페이지는 멈춰 있는 동안의 storage 이벤트를 받지 못한다 */
+const onPageShow = (e: PageTransitionEvent) => {
+  if (e.persisted) refresh()
+}
+
 function subscribe(listener: () => void) {
-  if (listeners.size === 0) window.addEventListener('storage', onStorage)
+  if (listeners.size === 0) {
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pageshow', onPageShow)
+    refresh()
+  }
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
-    if (listeners.size === 0) window.removeEventListener('storage', onStorage)
+    if (listeners.size > 0) return
+    window.removeEventListener('storage', onStorage)
+    window.removeEventListener('pageshow', onPageShow)
   }
 }
 

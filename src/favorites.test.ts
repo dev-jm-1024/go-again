@@ -49,6 +49,32 @@ describe('저장', () => {
     expect(parseFavorites(saved.get(FAVORITES_KEY)!)).toHaveLength(3)
   })
 
+  test('다른 탭이 그사이 저장한 것을 덮어쓰지 않는다', async () => {
+    const { getFavorites, toggleFavorite } = await open()
+    toggleFavorite('a')
+    // 다른 탭에서 b를 저장했지만 이 탭은 아직 모른다
+    saved.set(FAVORITES_KEY, '["a","b"]')
+    toggleFavorite('c')
+    expect(parseFavorites(saved.get(FAVORITES_KEY)!)).toEqual(['a', 'b', 'c'])
+    expect(getFavorites()).toEqual(['a', 'b', 'c'])
+    saved.set(FAVORITES_KEY, '["a","b","c","d"]')
+    toggleFavorite('a')
+    expect(parseFavorites(saved.get(FAVORITES_KEY)!)).toEqual(['b', 'c', 'd'])
+  })
+
+  test('읽기는 되고 쓰기만 막혀 있어도 이어서 여러 곳을 넣을 수 있다', async () => {
+    stub({
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('가득 참', 'QuotaExceededError')
+      },
+    })
+    const { getFavorites, toggleFavorite } = await open()
+    toggleFavorite('a')
+    toggleFavorite('b')
+    expect(getFavorites()).toEqual(['a', 'b'])
+  })
+
   test('저장이 막혀 있어도 오류 없이 화면에서는 바뀐다', async () => {
     const blocked = () => {
       throw new DOMException('막힘', 'SecurityError')

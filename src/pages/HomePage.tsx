@@ -142,6 +142,8 @@ export function HomePage() {
     setFavoriteCardId(null)
     setPicked(null)
     setRemoved(null)
+    // 제거 칸은 즐겨찾기에만 있다. 연 채로 뒤로 가면 목록의 줄이 빈자리를 두고 밀려 있게 된다.
+    setSwiped(null)
     if (viewInUrl !== 'search') {
       setQuery('')
       setWhen(null)
@@ -284,6 +286,8 @@ export function HomePage() {
     // 주소가 바뀌기를 기다리지 않고 바로 닫는다. 닫기 버튼이 곧장 사라져, 빠르게 두 번 눌러도 뒤로 가기는 한 번만 된다.
     flushSync(() => {
       setView('list')
+      // 되돌린 줄이 목록에서 또 펴지지 않게 한다
+      setEnteredRows([])
       setPicked(null)
       setRemoved(null)
       setQuery('')

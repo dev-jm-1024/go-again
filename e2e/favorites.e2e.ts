@@ -264,6 +264,39 @@ test('다른 탭에서 저장한 것도 바로 보인다', async ({ page, contex
   await expect(row(page, '햇쌀').locator('.row-favorite')).toBeVisible()
 })
 
+test('추천 화면에 있는 동안 다른 탭에서 저장한 것도 돌아오면 보이고, 덮어쓰지 않는다', async ({ page, context }) => {
+  await page.getByRole('button', { name: '추천', exact: true }).click()
+  await expect(page).toHaveURL(/recommend/)
+  const other = await context.newPage()
+  await other.goto('')
+  await save(other, '["hetssal"]')
+  await page.goBack()
+  await expect(row(page, '햇쌀').locator('.row-favorite')).toBeVisible()
+  await row(page, '소질').locator('button.row').click()
+  await expect(page.locator('.detail .detail-name')).toHaveText(/소질/)
+  await star(page).click()
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), FAVORITES_KEY)).toBe('["hetssal","sojil"]')
+})
+
+test('되돌린 뒤 목록으로 나가면 줄이 다시 펴지지 않는다', async ({ page }) => {
+  await save(page, '["hetssal","sojil"]')
+  await page.goto('')
+  await openButton(page).click()
+  await page.getByRole('button', { name: '편집' }).click()
+  await page.getByRole('checkbox', { name: '전체 선택' }).click()
+  await page.getByRole('button', { name: '2곳 해제' }).click()
+  await page.getByRole('button', { name: '되돌리기' }).click()
+  await expect(page.locator('.list li')).toHaveCount(2)
+  await expect(page.locator('[data-folding]')).toHaveCount(0)
+  const folding = await closeButton(page).evaluate(async (b: HTMLElement) => {
+    b.click()
+    await new Promise(requestAnimationFrame)
+    return document.querySelectorAll('[data-folding]').length
+  })
+  expect(folding).toBe(0)
+  await expectList(page)
+})
+
 test('아주 빠르게 열고 닫거나 닫기를 연달아 눌러도 목록으로 돌아온다', async ({ page }) => {
   await page.evaluate(() => {
     for (const label of ['즐겨찾기 보기', '즐겨찾기 닫기']) document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
