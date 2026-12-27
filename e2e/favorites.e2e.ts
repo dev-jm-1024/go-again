@@ -257,6 +257,17 @@ test('없어진 가게의 id나 깨진 값이 저장돼 있어도 열린다', as
   await expect(page.locator('.favorites-empty')).toBeVisible()
 })
 
+test('없어진 가게가 저장된 채로 다른 탭에서 저장소를 비워도 안내가 나온다', async ({ page, context }) => {
+  await save(page, '["없어진-가게","sojil"]')
+  await page.goto('?favorites=1')
+  await expect.poll(() => names(page)).toEqual(['소질'])
+  const other = await context.newPage()
+  await other.goto('')
+  await other.evaluate(() => localStorage.clear())
+  await expect(page.locator('.list li')).toHaveCount(0)
+  await expect(page.locator('.favorites-empty')).toBeVisible()
+})
+
 test('다른 탭에서 저장한 것도 바로 보인다', async ({ page, context }) => {
   const other = await context.newPage()
   await other.goto('')

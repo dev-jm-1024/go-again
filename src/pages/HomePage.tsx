@@ -213,8 +213,9 @@ export function HomePage() {
       : view === 'favorites'
         ? places.filter((p) => favoriteRows.includes(p.id))
         : filterFor(tab, kind)
+  // 저장된 id 중에는 없어진 가게도 있을 수 있어, 그려진 줄(found)에서만 찾는다. 없는 줄은 접히기가 끝나지 않는다.
   // 별을 꺼서 접히는 중인 줄. 시트가 열려 있는 동안에는(frozenOrder) 두었다가 닫힌 뒤에 접는다.
-  const leaving = view === 'favorites' ? favoriteRows.filter((id) => !favorites.includes(id) && !frozenOrder?.includes(id)) : []
+  const leaving = view === 'favorites' ? found.map((p) => p.id).filter((id) => !favorites.includes(id) && !frozenOrder?.includes(id)) : []
   const staying = (list: Place[]) => list.filter((p) => !leaving.includes(p.id))
   const sorted = sortForList(found, now)
   const filtered = frozenOrder ? [...sorted].sort((a, b) => frozenOrder.indexOf(a.id) - frozenOrder.indexOf(b.id)) : sorted
